@@ -27,9 +27,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = Color(0xFF42D6A4),
-                    background = Color(0xFF090D14),
-                    surface = Color(0xFF111824),
+                    primary = Color(0xFF4AA8FF),
+                    background = Color(0xFF071321),
+                    surface = Color(0xFF0D1D30),
                 ),
             ) {
                 PlayerHome(
