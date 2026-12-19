@@ -1,5 +1,6 @@
 package com.personaliptv.player
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
                     player = player,
                     initialPlaylistUrl = savedPlaylistUrl,
                     onLoadPlaylist = ::loadPlaylist,
+                    onLoadPlaylistFile = ::loadPlaylistFile,
                     onPlaylistLoaded = { url -> preferences.edit().putString("playlist_url", url).apply() },
                 )
             }
@@ -61,23 +63,7 @@ class MainActivity : ComponentActivity() {
                         check(connection.responseCode in 200..299) {
                             "Playlist request failed (HTTP ${connection.responseCode})."
                         }
-
-                        val content = connection.inputStream.bufferedReader().use { reader ->
-                            val output = StringBuilder()
-                            val buffer = CharArray(8_192)
-                            var total = 0
-                            while (true) {
-                                val count = reader.read(buffer)
-                                if (count < 0) break
-                                total += count
-                                check(total <= MAX_PLAYLIST_CHARS) { "Playlist is larger than 5 MB." }
-                                output.append(buffer, 0, count)
-                            }
-                            output.toString()
-                        }
-                        val channels = M3uParser.parse(content)
-                        check(channels.isNotEmpty()) { "No HTTP video channels were found in this playlist." }
-                        channels
+                        connection.inputStream.bufferedReader().use(::readPlaylist)
                     } finally {
                         connection.disconnect()
                     }
@@ -90,6 +76,36 @@ class MainActivity : ComponentActivity() {
             }
             onResult(result)
         }
+    }
+
+    private fun loadPlaylistFile(uri: Uri, onResult: (Result<List<Channel>>) -> Unit) {
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val input = contentResolver.openInputStream(uri)
+                        ?: error("Couldn't open the selected playlist file.")
+                    input.bufferedReader().use(::readPlaylist)
+                }
+            }
+            onResult(result)
+        }
+    }
+
+    private fun readPlaylist(reader: java.io.BufferedReader): List<Channel> {
+        val content = StringBuilder()
+        val buffer = CharArray(8_192)
+        var total = 0
+        while (true) {
+            val count = reader.read(buffer)
+            if (count < 0) break
+            total += count
+            check(total <= MAX_PLAYLIST_CHARS) { "Playlist is larger than 5 MB." }
+            content.append(buffer, 0, count)
+        }
+
+        val channels = M3uParser.parse(content.toString())
+        check(channels.isNotEmpty()) { "No HTTP video channels were found in this playlist." }
+        return channels
     }
 
     override fun onStop() {

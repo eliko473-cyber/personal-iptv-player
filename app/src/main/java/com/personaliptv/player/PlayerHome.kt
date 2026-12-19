@@ -1,6 +1,9 @@
 package com.personaliptv.player
 
+import android.net.Uri
 import android.view.ViewGroup
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,6 +76,7 @@ fun PlayerHome(
     player: ExoPlayer,
     initialPlaylistUrl: String,
     onLoadPlaylist: (String, (Result<List<Channel>>) -> Unit) -> Unit,
+    onLoadPlaylistFile: (Uri, (Result<List<Channel>>) -> Unit) -> Unit,
     onPlaylistLoaded: (String) -> Unit,
 ) {
     var playlistUrl by remember { mutableStateOf(initialPlaylistUrl) }
@@ -107,6 +111,29 @@ fun PlayerHome(
             }
         }
     }
+
+    fun loadFile(uri: Uri) {
+        loading = true
+        message = null
+        onLoadPlaylistFile(uri) { result ->
+            loading = false
+            result.onSuccess { loaded ->
+                channels = loaded
+                selectedChannel = null
+                selectedGroup = "All channels"
+                searchQuery = ""
+                message = "${loaded.size} channels loaded from file"
+                showPlaylistDialog = false
+            }.onFailure { error ->
+                message = error.message ?: "Couldn't load the playlist file."
+            }
+        }
+    }
+
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = { uri -> uri?.let(::loadFile) },
+    )
 
     fun playChannel(channel: Channel) {
         selectedChannel = channel
@@ -417,6 +444,22 @@ fun PlayerHome(
                                 }
                             },
                         )
+                    }
+                    TextButton(
+                        onClick = {
+                            filePicker.launch(
+                                arrayOf(
+                                    "application/x-mpegURL",
+                                    "application/vnd.apple.mpegurl",
+                                    "audio/x-mpegurl",
+                                    "text/plain",
+                                    "application/octet-stream",
+                                ),
+                            )
+                        },
+                        enabled = !loading,
+                    ) {
+                        Text("Choose an M3U file", color = Accent, fontSize = 12.sp)
                     }
                     if (loading) {
                         Spacer(Modifier.height(12.dp))
