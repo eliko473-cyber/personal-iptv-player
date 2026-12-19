@@ -9,6 +9,7 @@ A personal IPTV player for Android TV. It uses only an M3U/M3U8 playlist URL or 
 - Browse channels by their `group-title` metadata and choose channels with a TV remote.
 - Play the selected HTTP(S) stream with the embedded Media3 player.
 - Remember the playlist URL locally on the device.
+- Start with the Arabic-language IPTV playlist from iptv-org unless a previously saved playlist URL is available.
 
 ## Build
 
