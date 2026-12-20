@@ -297,15 +297,9 @@
       "use strict";
       const ISRAEL_PLAYLIST = "https://iptv-org.github.io/iptv/countries/il.m3u";
       const HEBREW_PLAYLIST = "https://iptv-org.github.io/iptv/languages/heb.m3u";
-      const TURKISH_PLAYLIST = "https://iptv-org.github.io/iptv/languages/tur.m3u";
-      const DEFAULT_PRESET_ID = "israel-turkey";
+      const DEFAULT_PRESET_ID = "israel";
       const PLAYLIST_PRESETS = [
-        { id: "israel-turkey", label: "ישראל + טורקיה", sources: [
-          { url: ISRAEL_PLAYLIST, prefix: "ישראל" },
-          { url: TURKISH_PLAYLIST, prefix: "טורקיה" }
-        ] },
         { id: "israel", label: "ישראל", sources: [{ url: ISRAEL_PLAYLIST, prefix: "ישראל" }] },
-        { id: "turkish", label: "טורקית", sources: [{ url: TURKISH_PLAYLIST, prefix: "טורקיה" }] },
         { id: "hebrew", label: "עברית", sources: [{ url: HEBREW_PLAYLIST }] }
       ];
       const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
@@ -343,11 +337,18 @@
       let guideRequestId = 0;
       const savedPlaylistUrl = localStorage.getItem("playlist-url") || "";
       const savedPresetId = localStorage.getItem("playlist-preset") || "";
+      const removedPresetSelected = ["israel-turkey", "turkish"].includes(savedPresetId);
       const knownSavedPreset = PLAYLIST_PRESETS.some((preset) => preset.id === savedPresetId);
-      let lastPlaylistPreset = knownSavedPreset
+      let lastPlaylistPreset = removedPresetSelected
+        ? DEFAULT_PRESET_ID
+        : knownSavedPreset
         ? savedPresetId
         : (!savedPlaylistUrl || savedPlaylistUrl === HEBREW_PLAYLIST ? DEFAULT_PRESET_ID : "");
-      let lastPlaylistUrl = savedPlaylistUrl || ISRAEL_PLAYLIST;
+      let lastPlaylistUrl = removedPresetSelected ? ISRAEL_PLAYLIST : savedPlaylistUrl || ISRAEL_PLAYLIST;
+      if (removedPresetSelected) {
+        localStorage.setItem("playlist-url", ISRAEL_PLAYLIST);
+        localStorage.setItem("playlist-preset", DEFAULT_PRESET_ID);
+      }
       const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       })[char]);
@@ -507,8 +508,8 @@
         const query = elements.search.value.trim().toLocaleLowerCase();
         return allChannels.filter((channel) =>
           (selectedGroup === "כל הערוצים" ||
-            (selectedGroup === "ישראל" || selectedGroup === "טורקיה"
-              ? channel.group.startsWith(`${selectedGroup} · `)
+            (selectedGroup === "ישראל"
+              ? channel.group.startsWith("ישראל · ")
               : channel.group === selectedGroup)) &&
           (!query || channel.name.toLocaleLowerCase().includes(query))
         );
@@ -553,7 +554,7 @@
           Array.from(elements.groups.querySelectorAll(".country-folder"))
             .map((folder) => [folder.dataset.country, folder.open])
         );
-        const countryNames = ["ישראל", "טורקיה"].filter((country) =>
+        const countryNames = ["ישראל"].filter((country) =>
           allChannels.some((channel) => channel.group.startsWith(`${country} · `))
         );
         const categoryNames = [...new Set(allChannels.map((channel) => channel.group))]
