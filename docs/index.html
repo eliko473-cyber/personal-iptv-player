@@ -282,10 +282,18 @@
   <script>
     (() => {
       "use strict";
-      const DEFAULT_PLAYLIST = "https://iptv-org.github.io/iptv/languages/heb.m3u";
+      const ISRAEL_PLAYLIST = "https://iptv-org.github.io/iptv/countries/il.m3u";
+      const HEBREW_PLAYLIST = "https://iptv-org.github.io/iptv/languages/heb.m3u";
+      const TURKISH_PLAYLIST = "https://iptv-org.github.io/iptv/languages/tur.m3u";
+      const DEFAULT_PRESET_ID = "israel-turkey";
       const PLAYLIST_PRESETS = [
-        ["עברית", DEFAULT_PLAYLIST],
-        ["טורקית", "https://iptv-org.github.io/iptv/languages/tur.m3u"]
+        { id: "israel-turkey", label: "ישראל + טורקיה", sources: [
+          { url: ISRAEL_PLAYLIST, prefix: "ישראל" },
+          { url: TURKISH_PLAYLIST, prefix: "טורקיה" }
+        ] },
+        { id: "israel", label: "ישראל", sources: [{ url: ISRAEL_PLAYLIST }] },
+        { id: "turkish", label: "טורקית", sources: [{ url: TURKISH_PLAYLIST }] },
+        { id: "hebrew", label: "עברית", sources: [{ url: HEBREW_PLAYLIST }] }
       ];
       const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
       const $ = (id) => document.getElementById(id);
@@ -305,10 +313,10 @@
         libraryIndicator: $("library-indicator")
       };
 
-      for (const [label, url] of PLAYLIST_PRESETS) {
+      for (const preset of PLAYLIST_PRESETS) {
         const option = document.createElement("option");
-        option.value = url;
-        option.textContent = label;
+        option.value = preset.id;
+        option.textContent = preset.label;
         elements.playlistPreset.append(option);
       }
 
@@ -317,7 +325,13 @@
       let selectedChannel = null;
       let hls = null;
       let currentSource = "";
-      let lastPlaylistUrl = localStorage.getItem("playlist-url") || DEFAULT_PLAYLIST;
+      const savedPlaylistUrl = localStorage.getItem("playlist-url") || "";
+      const savedPresetId = localStorage.getItem("playlist-preset") || "";
+      const knownSavedPreset = PLAYLIST_PRESETS.some((preset) => preset.id === savedPresetId);
+      let lastPlaylistPreset = knownSavedPreset
+        ? savedPresetId
+        : (!savedPlaylistUrl || savedPlaylistUrl === HEBREW_PLAYLIST ? DEFAULT_PRESET_ID : "");
+      let lastPlaylistUrl = savedPlaylistUrl || ISRAEL_PLAYLIST;
       const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       })[char]);
@@ -360,6 +374,16 @@
           metadata = null;
         }
         return channels;
+      }
+
+      async function fetchPlaylistText(url) {
+        const parsedUrl = new URL(url.trim());
+        if (!["http:", "https:"].includes(parsedUrl.protocol)) throw new Error("יש להזין כתובת HTTP או HTTPS.");
+        const response = await fetch(parsedUrl.href, { cache: "no-store" });
+        if (!response.ok) throw new Error(`השרת החזיר שגיאה ${response.status}.`);
+        const textBytes = await response.arrayBuffer();
+        if (textBytes.byteLength > MAX_PLAYLIST_BYTES) throw new Error("רשימת הערוצים גדולה מדי (מקסימום 5MB).");
+        return new TextDecoder().decode(textBytes);
       }
 
       function visibleChannels() {
@@ -453,25 +477,34 @@
         }
       }
 
-      async function loadPlaylist({ url = "", file = null } = {}) {
+      async function loadPlaylist({ url = "", file = null, preset = null } = {}) {
         elements.dialogMessage.textContent = "";
         elements.loadPlaylist.disabled = true;
         elements.status.textContent = "טוען רשימת ערוצים…";
         try {
-          let text;
+          let parsed;
           if (file) {
             if (file.size > MAX_PLAYLIST_BYTES) throw new Error("הקובץ גדול מדי (מקסימום 5MB).");
-            text = await file.text();
+            parsed = parseM3u(await file.text());
           } else {
-            const parsedUrl = new URL(url.trim());
-            if (!["http:", "https:"].includes(parsedUrl.protocol)) throw new Error("יש להזין כתובת HTTP או HTTPS.");
-            const response = await fetch(parsedUrl.href, { cache: "no-store" });
-            if (!response.ok) throw new Error(`השרת החזיר שגיאה ${response.status}.`);
-            const textBytes = await response.arrayBuffer();
-            if (textBytes.byteLength > MAX_PLAYLIST_BYTES) throw new Error("רשימת הערוצים גדולה מדי (מקסימום 5MB).");
-            text = new TextDecoder().decode(textBytes);
+            const sources = preset ? preset.sources : [{ url: url.trim() }];
+            const sourcePlaylists = await Promise.all(sources.map(async (source) => ({
+              source,
+              channels: parseM3u(await fetchPlaylistText(source.url))
+            })));
+            parsed = [];
+            const seenUrls = new Set();
+            for (const { source, channels } of sourcePlaylists) {
+              for (const channel of channels) {
+                if (seenUrls.has(channel.url)) continue;
+                seenUrls.add(channel.url);
+                parsed.push({
+                  ...channel,
+                  group: source.prefix ? `${source.prefix} · ${channel.group}` : channel.group
+                });
+              }
+            }
           }
-          const parsed = parseM3u(text);
           if (!parsed.length) throw new Error("לא נמצאו בפלייליסט ערוצי HTTP/HTTPS תקינים.");
           allChannels = parsed;
           selectedGroup = "כל הערוצים";
@@ -486,11 +519,21 @@
           elements.togglePlay.disabled = true;
           if (file) {
             lastPlaylistUrl = "";
+            lastPlaylistPreset = "";
             localStorage.removeItem("playlist-url");
+            localStorage.removeItem("playlist-preset");
             elements.status.textContent = `${parsed.length} ערוצים נטענו מהקובץ`;
+          } else if (preset) {
+            lastPlaylistPreset = preset.id;
+            lastPlaylistUrl = preset.sources[0].url;
+            localStorage.setItem("playlist-url", lastPlaylistUrl);
+            localStorage.setItem("playlist-preset", preset.id);
+            elements.status.textContent = `${parsed.length} ערוצים נטענו`;
           } else {
             lastPlaylistUrl = url.trim();
+            lastPlaylistPreset = "";
             localStorage.setItem("playlist-url", lastPlaylistUrl);
+            localStorage.removeItem("playlist-preset");
             elements.status.textContent = `${parsed.length} ערוצים נטענו`;
           }
           elements.dialog.close();
@@ -507,16 +550,18 @@
       }
 
       elements.openPlaylist.addEventListener("click", () => {
-        elements.playlistUrl.value = lastPlaylistUrl || DEFAULT_PLAYLIST;
-        elements.playlistPreset.value = "";
+        const preset = PLAYLIST_PRESETS.find((item) => item.id === lastPlaylistPreset);
+        elements.playlistUrl.value = preset ? "" : lastPlaylistUrl;
+        elements.playlistPreset.value = lastPlaylistPreset;
         elements.dialogMessage.textContent = "";
         elements.dialog.showModal();
       });
       elements.playlistPreset.addEventListener("change", () => {
-        const url = elements.playlistPreset.value;
-        if (!url) return;
-        elements.playlistUrl.value = url;
-        loadPlaylist({ url });
+        const preset = PLAYLIST_PRESETS.find((item) => item.id === elements.playlistPreset.value);
+        if (preset) {
+          elements.playlistUrl.value = "";
+          loadPlaylist({ preset });
+        }
       });
       elements.cancelDialog.addEventListener("click", () => elements.dialog.close());
       elements.playlistForm.addEventListener("submit", (event) => {
@@ -556,8 +601,12 @@
       });
 
       render();
-      elements.playlistUrl.value = lastPlaylistUrl;
-      if (lastPlaylistUrl) {
+      const initialPreset = PLAYLIST_PRESETS.find((preset) => preset.id === lastPlaylistPreset);
+      elements.playlistUrl.value = initialPreset ? "" : lastPlaylistUrl;
+      elements.playlistPreset.value = lastPlaylistPreset;
+      if (initialPreset) {
+        loadPlaylist({ preset: initialPreset });
+      } else if (lastPlaylistUrl) {
         loadPlaylist({ url: lastPlaylistUrl });
       } else {
         elements.status.textContent = "בחר קובץ M3U או הוסף כתובת פלייליסט";
