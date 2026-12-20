@@ -156,6 +156,7 @@
       border: 1px solid var(--line); border-radius: 9px; outline: none;
       background: #091728; color: white; direction: ltr; text-align: left; font-size: 12px;
     }
+    select.url-input { direction: rtl; text-align: right; }
     .dialog-actions { margin-top: 13px; display: flex; justify-content: flex-start; gap: 8px; }
     .primary-button {
       min-height: 38px; padding: 0 14px; border: 0; border-radius: 9px;
@@ -259,7 +260,11 @@
   <dialog id="playlist-dialog">
     <form class="dialog-content" id="playlist-form">
       <h2>הוספת רשימת ערוצים</h2>
-      <p>הדבק כתובת M3U/M3U8 או בחר קובץ מקומי. השתמש במקור שיש לך הרשאה לצפות בו.</p>
+      <p>בחר רשימה מוכנה לפי שפה, הדבק כתובת M3U/M3U8 או בחר קובץ מקומי. השתמש במקור שיש לך הרשאה לצפות בו.</p>
+      <label for="playlist-preset">רשימות מוכנות</label>
+      <select class="url-input" id="playlist-preset">
+        <option value="">בחירת שפה…</option>
+      </select>
       <label for="playlist-url">כתובת פלייליסט</label>
       <input class="url-input" id="playlist-url" type="url" autocomplete="url" spellcheck="false">
       <label class="file-label">בחירת קובץ M3U/M3U8
@@ -278,6 +283,10 @@
     (() => {
       "use strict";
       const DEFAULT_PLAYLIST = "https://iptv-org.github.io/iptv/languages/heb.m3u";
+      const PLAYLIST_PRESETS = [
+        ["עברית", DEFAULT_PLAYLIST],
+        ["טורקית", "https://iptv-org.github.io/iptv/languages/tur.m3u"]
+      ];
       const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
       const $ = (id) => document.getElementById(id);
       const elements = {
@@ -286,6 +295,7 @@
         channelCount: $("channel-count"), search: $("search"),
         openPlaylist: $("open-playlist"), dialog: $("playlist-dialog"),
         playlistForm: $("playlist-form"), playlistUrl: $("playlist-url"),
+        playlistPreset: $("playlist-preset"),
         playlistFile: $("playlist-file"), dialogMessage: $("dialog-message"),
         cancelDialog: $("cancel-dialog"), loadPlaylist: $("load-playlist"),
         video: $("video"), placeholder: $("placeholder"), nowTitle: $("now-title"),
@@ -294,6 +304,13 @@
         previous: $("previous"), next: $("next"), mute: $("mute"),
         libraryIndicator: $("library-indicator")
       };
+
+      for (const [label, url] of PLAYLIST_PRESETS) {
+        const option = document.createElement("option");
+        option.value = url;
+        option.textContent = label;
+        elements.playlistPreset.append(option);
+      }
 
       let allChannels = [];
       let selectedGroup = "כל הערוצים";
@@ -491,8 +508,15 @@
 
       elements.openPlaylist.addEventListener("click", () => {
         elements.playlistUrl.value = lastPlaylistUrl || DEFAULT_PLAYLIST;
+        elements.playlistPreset.value = "";
         elements.dialogMessage.textContent = "";
         elements.dialog.showModal();
+      });
+      elements.playlistPreset.addEventListener("change", () => {
+        const url = elements.playlistPreset.value;
+        if (!url) return;
+        elements.playlistUrl.value = url;
+        loadPlaylist({ url });
       });
       elements.cancelDialog.addEventListener("click", () => elements.dialog.close());
       elements.playlistForm.addEventListener("submit", (event) => {
