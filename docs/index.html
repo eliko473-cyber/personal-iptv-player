@@ -66,6 +66,19 @@
     .dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #45617d; }
     .group.active .dot { background: var(--accent); }
     .count { margin-right: auto; color: var(--muted); font-size: 9px; }
+    .country-folder { min-width: 0; }
+    .country-folder > summary {
+      min-height: 40px; padding: 0 10px; border: 1px solid transparent;
+      border-radius: 9px; display: flex; align-items: center; gap: 9px;
+      color: #d4dfec; font-size: 11px; cursor: pointer; list-style: none;
+    }
+    .country-folder > summary::-webkit-details-marker { display: none; }
+    .country-folder > summary:hover, .country-folder > summary.active { background: #153250; }
+    .country-folder > summary.active { border-color: var(--accent); color: white; }
+    .folder-chevron { color: var(--muted); transition: transform .15s ease; }
+    .country-folder[open] .folder-chevron { transform: rotate(90deg); }
+    .folder-children { margin-right: 10px; padding-right: 8px; border-right: 1px solid var(--line); }
+    .group.group-child { width: 100%; min-height: 34px; padding-right: 8px; font-size: 10px; }
     .channels-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .channels-title { font-size: 17px; font-weight: 700; }
     .channels-count { margin-top: 4px; color: var(--muted); font-size: 9px; letter-spacing: 1.2px; }
@@ -389,26 +402,15 @@
       function visibleChannels() {
         const query = elements.search.value.trim().toLocaleLowerCase();
         return allChannels.filter((channel) =>
-          (selectedGroup === "כל הערוצים" || channel.group === selectedGroup) &&
+          (selectedGroup === "כל הערוצים" ||
+            (selectedGroup === "ישראל" || selectedGroup === "טורקיה"
+              ? channel.group.startsWith(`${selectedGroup} · `)
+              : channel.group === selectedGroup)) &&
           (!query || channel.name.toLocaleLowerCase().includes(query))
         );
       }
 
-      function render() {
-        const groupNames = ["כל הערוצים", ...new Set(allChannels.map((channel) => channel.group).sort((a, b) => a.localeCompare(b, "he")))];
-        elements.groupCount.textContent = `${groupNames.length - 1} קבוצות`;
-        elements.groups.replaceChildren();
-        for (const group of groupNames) {
-          const count = group === "כל הערוצים" ? allChannels.length : allChannels.filter((channel) => channel.group === group).length;
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = `group${selectedGroup === group ? " active" : ""}`;
-          button.setAttribute("aria-pressed", String(selectedGroup === group));
-          button.innerHTML = `<span class="dot"></span><span>${escapeHtml(group)}</span><span class="count">${count}</span>`;
-          button.addEventListener("click", () => { selectedGroup = group; render(); });
-          elements.groups.append(button);
-        }
-
+      function renderChannels() {
         const channels = visibleChannels();
         elements.categoryTitle.textContent = selectedGroup;
         elements.channelCount.textContent = `${channels.length} ערוצים`;
@@ -431,6 +433,88 @@
             elements.channels.append(button);
           }
         }
+      }
+
+      function updateGroupSelection() {
+        for (const item of elements.groups.querySelectorAll(".group")) {
+          const active = item.dataset.group === selectedGroup;
+          item.classList.toggle("active", active);
+          item.setAttribute("aria-pressed", String(active));
+        }
+        renderChannels();
+      }
+
+      function render() {
+        const expandedFolders = new Map(
+          Array.from(elements.groups.querySelectorAll(".country-folder"))
+            .map((folder) => [folder.dataset.country, folder.open])
+        );
+        const countryNames = ["ישראל", "טורקיה"].filter((country) =>
+          allChannels.some((channel) => channel.group.startsWith(`${country} · `))
+        );
+        const categoryNames = [...new Set(allChannels.map((channel) => channel.group))]
+          .filter((group) => !countryNames.some((country) => group.startsWith(`${country} · `)))
+          .sort((a, b) => a.localeCompare(b, "he"));
+        const categoryCount = new Set(allChannels.map((channel) => channel.group)).size;
+        elements.groupCount.textContent = countryNames.length
+          ? `${countryNames.length} תיקיות · ${categoryCount} קבוצות`
+          : `${categoryCount} קבוצות`;
+        elements.groups.replaceChildren();
+        const createGroupButton = (group, label, count, child = false) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.dataset.group = group;
+          button.className = `group${child ? " group-child" : ""}${selectedGroup === group ? " active" : ""}`;
+          button.setAttribute("aria-pressed", String(selectedGroup === group));
+          button.innerHTML = `<span class="dot"></span><span>${escapeHtml(label)}</span><span class="count">${count}</span>`;
+          button.addEventListener("click", () => { selectedGroup = group; updateGroupSelection(); });
+          elements.groups.append(button);
+        };
+        createGroupButton("כל הערוצים", "כל הערוצים", allChannels.length);
+        for (const country of countryNames) {
+          const channelsInCountry = allChannels.filter((channel) => channel.group.startsWith(`${country} · `));
+          const folder = document.createElement("details");
+          folder.className = "country-folder";
+          folder.dataset.country = country;
+          folder.open = expandedFolders.has(country) ? expandedFolders.get(country) : true;
+          const summary = document.createElement("summary");
+          summary.setAttribute("aria-label", `תיקיית ערוצים: ${country}`);
+          summary.innerHTML = `<span class="folder-chevron" aria-hidden="true">›</span><span class="dot"></span><span>${escapeHtml(country)}</span><span class="count">${channelsInCountry.length}</span>`;
+          folder.append(summary);
+
+          const children = document.createElement("div");
+          children.className = "folder-children";
+          const countryButton = document.createElement("button");
+          countryButton.type = "button";
+          countryButton.dataset.group = country;
+          countryButton.className = `group group-child${selectedGroup === country ? " active" : ""}`;
+          countryButton.setAttribute("aria-pressed", String(selectedGroup === country));
+          countryButton.innerHTML = `<span class="dot"></span><span>כל ערוצי ${escapeHtml(country)}</span><span class="count">${channelsInCountry.length}</span>`;
+          countryButton.addEventListener("click", () => { selectedGroup = country; updateGroupSelection(); });
+          children.append(countryButton);
+
+          const childGroups = [...new Set(channelsInCountry.map((channel) => channel.group))]
+            .sort((a, b) => a.localeCompare(b, "he"));
+          for (const group of childGroups) {
+            const label = group.slice(country.length + 3);
+            const count = channelsInCountry.filter((channel) => channel.group === group).length;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.group = group;
+            button.className = `group group-child${selectedGroup === group ? " active" : ""}`;
+            button.setAttribute("aria-pressed", String(selectedGroup === group));
+            button.innerHTML = `<span class="dot"></span><span>${escapeHtml(label)}</span><span class="count">${count}</span>`;
+            button.addEventListener("click", () => { selectedGroup = group; updateGroupSelection(); });
+            children.append(button);
+          }
+          folder.append(children);
+          elements.groups.append(folder);
+        }
+        for (const group of categoryNames) {
+          const count = allChannels.filter((channel) => channel.group === group).length;
+          createGroupButton(group, group, count);
+        }
+        renderChannels();
       }
 
       function releaseStream() {

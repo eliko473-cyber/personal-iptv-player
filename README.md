@@ -4,7 +4,7 @@ A personal IPTV player for Android TV and the web. The Android app uses an M3U/M
 
 ## Web version
 
-The web version loads Israeli and Turkish playlists together by default, with separate presets for Israel, Turkey, and Hebrew-language channels. Visitors can also replace them with a playlist URL or local M3U file. The Android app starts without a bundled playlist and lets each user load their own URL or local M3U file. Playback availability depends on the selected source and browser CORS/region restrictions.
+The web version loads Israeli and Turkish playlists together by default, separated into expandable Israel and Turkey folders, with channel categories inside each folder. Separate presets for Israel, Turkey, and Hebrew-language channels are also available. Visitors can replace them with a playlist URL or local M3U file. The Android app starts without a bundled playlist and lets each user load their own URL or local M3U file. Playback availability depends on the selected source and browser CORS/region restrictions.
 
 ## Features
 
