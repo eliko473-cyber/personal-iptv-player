@@ -1,10 +1,10 @@
 # Personal IPTV
 
-A personal IPTV player for Android TV. It uses only an M3U/M3U8 playlist URL or file supplied by the user; no channel lists or media are bundled.
+A personal IPTV player for Android TV and the web. The Android app uses an M3U/M3U8 playlist URL or file supplied by the user; the web app starts with a configurable playlist URL. No channel media is bundled.
 
 ## Web version
 
-The Android and browser versions let each user load their own playlist URL or local M3U file. They do not include channel or stream URLs. Playback availability depends on the selected source and browser CORS/region restrictions.
+The web version loads the Hebrew-language playlist at `https://iptv-org.github.io/iptv/languages/heb.m3u` by default; visitors can replace it with a playlist URL or local M3U file. The Android app starts without a bundled playlist and lets each user load their own URL or local M3U file. Playback availability depends on the selected source and browser CORS/region restrictions.
 
 ## Features
 
@@ -13,7 +13,7 @@ The Android and browser versions let each user load their own playlist URL or lo
 - Browse channels by their `group-title` metadata and choose channels with a TV remote.
 - Play the selected HTTP(S) stream with the embedded Media3 player.
 - Remember the playlist URL locally on the device.
-- Start without a bundled playlist; add a playlist URL or select a local file.
+- Start the web app with its configured playlist; the Android app starts without a playlist and requires one to be added.
 
 ## Build
 
