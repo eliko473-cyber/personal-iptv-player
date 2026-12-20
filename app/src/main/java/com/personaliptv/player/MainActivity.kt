@@ -24,7 +24,6 @@ class MainActivity : ComponentActivity() {
         player = ExoPlayer.Builder(this).build()
         val preferences = getSharedPreferences("iptv", MODE_PRIVATE)
         val savedPlaylistUrl = preferences.getString("playlist_url", "").orEmpty()
-            .ifBlank { DEFAULT_PLAYLIST_URL }
 
         setContent {
             MaterialTheme(
@@ -121,7 +120,5 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val MAX_PLAYLIST_CHARS = 5 * 1024 * 1024
-        private const val DEFAULT_PLAYLIST_URL =
-            "https://iptv-org.github.io/iptv/languages/ara.m3u"
     }
 }

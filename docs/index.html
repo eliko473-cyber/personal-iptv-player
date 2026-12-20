@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071321">
+  <meta name="description" content="נגן IPTV אישי. טענו פלייליסט M3U או M3U8 משלכם.">
+  <title>טלוויזיה חיה – ערוצים</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #071321;
+      color: #f4f8fc;
+      --panel: #0d1d30;
+      --raised: #122741;
+      --line: #1e3856;
+      --muted: #91a6bd;
+      --accent: #4aa8ff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #071321; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      min-height: 70px; padding: 10px 28px; display: flex; align-items: center;
+      gap: 13px; background: #0a192a; border-bottom: 1px solid var(--line);
+    }
+    .brand-mark {
+      width: 38px; height: 38px; display: grid; place-items: center;
+      border-radius: 11px; background: var(--accent); color: #071321; font-size: 15px;
+    }
+    .brand { font-size: 15px; font-weight: 750; letter-spacing: .5px; }
+    .tagline { margin-top: 4px; color: var(--muted); font-size: 9px; letter-spacing: 1px; }
+    .nav-label { margin-right: 22px; padding-right: 20px; border-right: 1px solid var(--line); color: #8fc7ff; font-size: 11px; font-weight: 700; }
+    .spacer { flex: 1; }
+    .status { max-width: 260px; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .playlist-button, .outline-button {
+      min-height: 37px; padding: 0 14px; border: 1px solid #315174; border-radius: 9px;
+      background: transparent; color: white; font-size: 11px;
+    }
+    .playlist-button:hover, .outline-button:hover { background: #153250; }
+    .layout {
+      min-height: calc(100vh - 70px); padding: 20px 28px;
+      display: grid; grid-template-columns: minmax(190px, .78fr) minmax(260px, 1.05fr) minmax(400px, 1.95fr);
+      gap: 14px; direction: ltr;
+    }
+    .panel {
+      min-width: 0; min-height: 0; border: 1px solid var(--line);
+      border-radius: 17px; background: var(--panel);
+    }
+    .library, .channels { padding: 15px; }
+    .library, .channels, .player-panel { direction: rtl; }
+    .section-heading {
+      display: flex; justify-content: space-between; align-items: center;
+      color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: 1px;
+    }
+    .groups, .channel-list { display: grid; gap: 6px; margin-top: 14px; }
+    .group {
+      min-height: 40px; padding: 0 10px; border: 1px solid transparent;
+      border-radius: 9px; display: flex; align-items: center; gap: 9px;
+      color: #d4dfec; font-size: 11px; text-align: right; background: transparent;
+    }
+    .group:hover, .group.active { background: #153250; }
+    .group.active { border-color: var(--accent); color: white; }
+    .dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #45617d; }
+    .group.active .dot { background: var(--accent); }
+    .count { margin-right: auto; color: var(--muted); font-size: 9px; }
+    .channels-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .channels-title { font-size: 17px; font-weight: 700; }
+    .channels-count { margin-top: 4px; color: var(--muted); font-size: 9px; letter-spacing: 1.2px; }
+    .search {
+      width: 100%; height: 38px; margin: 13px 0 10px; padding: 0 10px;
+      border: 1px solid var(--line); border-radius: 9px; outline: none;
+      background: #091728; color: white; font-size: 11px;
+    }
+    .search:focus, .url-input:focus { border-color: var(--accent); }
+    .channel-list { max-height: calc(100vh - 210px); margin-top: 0; overflow-x: hidden; overflow-y: auto; }
+    .channel {
+      width: 100%; min-height: 53px; padding: 7px 9px; border: 1px solid transparent;
+      border-radius: 10px; display: flex; align-items: center; gap: 9px;
+      background: #102239; color: white; text-align: right;
+    }
+    .channel:hover, .channel.selected { background: #153250; }
+    .channel.selected { border-color: var(--accent); }
+    .avatar {
+      width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center;
+      border-radius: 9px; background: #1b3a5c; color: #8fc7ff; font-size: 13px; font-weight: 700;
+    }
+    .channel-text { min-width: 0; flex: 1; }
+    .channel-name, .channel-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .channel-name { font-size: 11px; font-weight: 650; }
+    .channel-meta { margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .channel-play { color: var(--accent); font-size: 10px; }
+    .empty { padding: 28px 10px; color: var(--muted); font-size: 12px; text-align: center; }
+    .player-panel { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+    .player-head { min-height: 44px; display: flex; align-items: center; gap: 12px; }
+    .eyebrow { color: var(--muted); font-size: 9px; letter-spacing: 1.5px; }
+    .now-title { margin-top: 4px; font-size: 19px; font-weight: 720; }
+    .screen {
+      position: relative; width: 100%; min-height: 200px; flex: 1;
+      aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line);
+      border-radius: 16px; background: #000;
+    }
+    video { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .screen-placeholder {
+      position: absolute; inset: 0; display: grid; place-content: center;
+      justify-items: center; padding: 18px; background:
+        radial-gradient(ellipse at 50% 45%, rgba(32, 97, 158, .3), transparent 49%),
+        linear-gradient(140deg, #10243b, #071321 74%);
+      text-align: center; pointer-events: none;
+    }
+    .screen-placeholder[hidden] { display: none; }
+    .play-circle {
+      width: 56px; height: 56px; display: grid; place-items: center;
+      border: 1px solid #75bdff; border-radius: 50%; background: rgba(74,168,255,.16);
+      color: #8fc7ff; font-size: 20px; padding-right: 2px;
+    }
+    .placeholder-title { margin-top: 11px; font-size: 13px; font-weight: 650; }
+    .placeholder-subtitle { margin-top: 5px; color: var(--muted); font-size: 10px; }
+    .live-badge {
+      margin-right: auto; padding: 6px 10px; border-radius: 20px;
+      background: #341b2b; color: white; font-size: 9px; font-weight: 700;
+    }
+    .live-badge[hidden] { display: none; }
+    .controls {
+      min-height: 48px; padding: 4px 10px; display: flex; align-items: center;
+      gap: 7px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+    }
+    .control {
+      min-width: 34px; min-height: 34px; padding: 0 9px; border: 0;
+      border-radius: 8px; background: transparent; color: white; font-size: 12px;
+    }
+    .control:hover { background: #153250; }
+    .control.primary { padding: 0 14px; background: var(--accent); color: #071321; font-weight: 700; }
+    .control.primary:disabled { opacity: .45; cursor: default; }
+    .guide {
+      min-height: 88px; padding: 12px; display: grid; grid-template-columns: 1fr 1.25fr;
+      align-items: center; gap: 15px; border: 1px solid var(--line);
+      border-radius: 12px; background: var(--panel);
+    }
+    .guide-column + .guide-column { padding-right: 15px; border-right: 1px solid var(--line); }
+    .guide-label { color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: 1px; }
+    .guide-title { margin-top: 6px; font-size: 11px; font-weight: 650; }
+    .guide-note { margin-top: 4px; color: var(--muted); font-size: 9px; }
+    dialog {
+      width: min(520px, calc(100vw - 32px)); padding: 0; border: 1px solid #315174;
+      border-radius: 16px; background: #12243a; color: white;
+    }
+    dialog::backdrop { background: rgba(0,0,0,.68); }
+    .dialog-content { padding: 20px; }
+    .dialog-content h2 { margin: 0 0 8px; font-size: 19px; }
+    .dialog-content p { color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .url-input {
+      width: 100%; min-height: 42px; margin: 8px 0; padding: 0 11px;
+      border: 1px solid var(--line); border-radius: 9px; outline: none;
+      background: #091728; color: white; direction: ltr; text-align: left; font-size: 12px;
+    }
+    .dialog-actions { margin-top: 13px; display: flex; justify-content: flex-start; gap: 8px; }
+    .primary-button {
+      min-height: 38px; padding: 0 14px; border: 0; border-radius: 9px;
+      background: var(--accent); color: #071321; font-size: 11px; font-weight: 700;
+    }
+    .file-label { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border: 1px solid #315174; border-radius: 9px; color: white; font-size: 11px; cursor: pointer; }
+    .file-label input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+    .message { min-height: 16px; color: #ff9a9f; font-size: 11px; }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: minmax(150px, .7fr) minmax(215px, 1fr) minmax(310px, 1.6fr); padding: 14px; gap: 9px; }
+      .library, .channels { padding: 10px; }
+      .topbar { padding: 9px 14px; }
+      .nav-label { margin-right: 5px; padding-right: 12px; }
+    }
+    @media (max-width: 700px) {
+      .topbar { min-height: 62px; padding: 8px 12px; gap: 9px; }
+      .nav-label, .tagline, .status { display: none; }
+      .layout { min-height: auto; padding: 12px; grid-template-columns: 1fr; }
+      .library { order: 2; }
+      .channels { order: 3; }
+      .player-panel { order: 1; }
+      .groups { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+      .group { background: #102239; }
+      .channel-list { max-height: 38vh; }
+      .screen { min-height: 190px; }
+      .guide { grid-template-columns: 1fr; }
+      .guide-column + .guide-column { padding: 10px 0 0; border-right: 0; border-top: 1px solid var(--line); }
+    }
+    :focus-visible { outline: 2px solid #8fc7ff; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark" aria-hidden="true">▶</div>
+    <div>
+      <div class="brand">טלוויזיה חיה</div>
+      <div class="tagline">נגן IPTV אישי</div>
+    </div>
+    <div class="nav-label">ערוצים חיים</div>
+    <div class="spacer"></div>
+    <div class="status" id="status" role="status">טוען רשימת ערוצים…</div>
+    <button class="playlist-button" id="open-playlist">⚙ רשימת ערוצים</button>
+  </header>
+
+  <main class="layout">
+    <aside class="panel library">
+      <div class="section-heading"><span>הספרייה שלי</span><span id="group-count">0 קבוצות</span></div>
+      <nav class="groups" id="groups" aria-label="קבוצות ערוצים"></nav>
+    </aside>
+
+    <section class="panel channels">
+      <div class="channels-head">
+        <div>
+          <div class="channels-title" id="category-title">כל הערוצים</div>
+          <div class="channels-count" id="channel-count">0 ערוצים</div>
+        </div>
+        <span class="dot" id="library-indicator" aria-hidden="true"></span>
+      </div>
+      <input class="search" id="search" type="search" placeholder="חיפוש ערוצים" aria-label="חיפוש ערוצים">
+      <div class="channel-list" id="channels" aria-live="polite"></div>
+    </section>
+
+    <section class="player-panel" aria-label="נגן">
+      <div class="player-head">
+        <div>
+          <div class="eyebrow">נגן</div>
+          <div class="now-title" id="now-title">מוכן לצפייה</div>
+        </div>
+        <div class="live-badge" id="live-badge" hidden>● בשידור</div>
+      </div>
+      <div class="screen">
+        <video id="video" controls playsinline preload="none"></video>
+        <div class="screen-placeholder" id="placeholder">
+          <div class="play-circle">▶</div>
+          <div class="placeholder-title">המסך שלך מוכן</div>
+          <div class="placeholder-subtitle">בחר ערוץ כדי להתחיל לצפות</div>
+        </div>
+      </div>
+      <div class="controls" aria-label="פקדי נגן">
+        <button class="control" id="previous" aria-label="הערוץ הקודם" title="הערוץ הקודם">‹‹</button>
+        <button class="control primary" id="toggle-play" disabled>▶ הפעלה</button>
+        <button class="control" id="next" aria-label="הערוץ הבא" title="הערוץ הבא">››</button>
+        <div class="spacer"></div>
+        <button class="control" id="mute" aria-label="השתק" title="השתק">◖))</button>
+      </div>
+      <div class="guide">
+        <div class="guide-column">
+          <div class="guide-label">מנגן כעת</div>
+          <div class="guide-title" id="selected-name">בחר ערוץ</div>
+          <div class="guide-note" id="selected-group">הספרייה האישית שלך</div>
+        </div>
+        <div class="guide-column">
+          <div class="guide-label">מדריך תוכניות</div>
+          <div class="guide-title">אין נתוני EPG בפלייליסט</div>
+          <div class="guide-note">מידע על תוכניות יוצג אם יהיה זמין במקור.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="playlist-dialog">
+    <form class="dialog-content" id="playlist-form">
+      <h2>הוספת רשימת ערוצים</h2>
+      <p>הדבק כתובת M3U/M3U8 או בחר קובץ מקומי. השתמש במקור שיש לך הרשאה לצפות בו.</p>
+      <label for="playlist-url">כתובת פלייליסט</label>
+      <input class="url-input" id="playlist-url" type="url" autocomplete="url" spellcheck="false">
+      <label class="file-label">בחירת קובץ M3U/M3U8
+        <input id="playlist-file" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl,text/plain">
+      </label>
+      <div class="message" id="dialog-message" role="alert"></div>
+      <div class="dialog-actions">
+        <button class="primary-button" id="load-playlist" type="submit">טעינה</button>
+        <button class="outline-button" id="cancel-dialog" type="button">ביטול</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const DEFAULT_PLAYLIST = "";
+      const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
+      const $ = (id) => document.getElementById(id);
+      const elements = {
+        status: $("status"), groups: $("groups"), channels: $("channels"),
+        groupCount: $("group-count"), categoryTitle: $("category-title"),
+        channelCount: $("channel-count"), search: $("search"),
+        openPlaylist: $("open-playlist"), dialog: $("playlist-dialog"),
+        playlistForm: $("playlist-form"), playlistUrl: $("playlist-url"),
+        playlistFile: $("playlist-file"), dialogMessage: $("dialog-message"),
+        cancelDialog: $("cancel-dialog"), loadPlaylist: $("load-playlist"),
+        video: $("video"), placeholder: $("placeholder"), nowTitle: $("now-title"),
+        liveBadge: $("live-badge"), selectedName: $("selected-name"),
+        selectedGroup: $("selected-group"), togglePlay: $("toggle-play"),
+        previous: $("previous"), next: $("next"), mute: $("mute"),
+        libraryIndicator: $("library-indicator")
+      };
+
+      let allChannels = [];
+      let selectedGroup = "כל הערוצים";
+      let selectedChannel = null;
+      let hls = null;
+      let currentSource = "";
+      let lastPlaylistUrl = localStorage.getItem("playlist-url") || DEFAULT_PLAYLIST;
+      const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+
+      function parseM3u(text) {
+        const channels = [];
+        let metadata = null;
+        for (const rawLine of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
+          const line = rawLine.trim();
+          if (!line) continue;
+          if (/^#EXTINF/i.test(line)) {
+            metadata = line;
+            continue;
+          }
+          if (line.startsWith("#")) continue;
+          if (!metadata) continue;
+
+          const attributes = {};
+          const attributeRegex = /([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+          let match;
+          while ((match = attributeRegex.exec(metadata)) !== null) {
+            attributes[match[1].toLowerCase()] = match[2] ?? match[3] ?? "";
+          }
+          const title = (metadata.includes(",") ? metadata.slice(metadata.indexOf(",") + 1).trim() : "")
+            || (attributes["tvg-name"] || "").trim();
+          try {
+            const parsedUrl = new URL(line);
+            if (title && ["http:", "https:"].includes(parsedUrl.protocol)) {
+              channels.push({
+                name: title,
+                url: line,
+                group: (attributes["group-title"] || "").trim() || "אחר",
+                id: attributes["tvg-id"] || "",
+                logo: attributes["tvg-logo"] || ""
+              });
+            }
+          } catch (_) {
+            // Ignore malformed stream URLs in user-provided playlists.
+          }
+          metadata = null;
+        }
+        return channels;
+      }
+
+      function visibleChannels() {
+        const query = elements.search.value.trim().toLocaleLowerCase();
+        return allChannels.filter((channel) =>
+          (selectedGroup === "כל הערוצים" || channel.group === selectedGroup) &&
+          (!query || channel.name.toLocaleLowerCase().includes(query))
+        );
+      }
+
+      function render() {
+        const groupNames = ["כל הערוצים", ...new Set(allChannels.map((channel) => channel.group).sort((a, b) => a.localeCompare(b, "he")))];
+        elements.groupCount.textContent = `${groupNames.length - 1} קבוצות`;
+        elements.groups.replaceChildren();
+        for (const group of groupNames) {
+          const count = group === "כל הערוצים" ? allChannels.length : allChannels.filter((channel) => channel.group === group).length;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `group${selectedGroup === group ? " active" : ""}`;
+          button.setAttribute("aria-pressed", String(selectedGroup === group));
+          button.innerHTML = `<span class="dot"></span><span>${escapeHtml(group)}</span><span class="count">${count}</span>`;
+          button.addEventListener("click", () => { selectedGroup = group; render(); });
+          elements.groups.append(button);
+        }
+
+        const channels = visibleChannels();
+        elements.categoryTitle.textContent = selectedGroup;
+        elements.channelCount.textContent = `${channels.length} ערוצים`;
+        elements.libraryIndicator.style.background = allChannels.length ? "var(--accent)" : "#45617d";
+        elements.channels.replaceChildren();
+        if (!channels.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = allChannels.length ? "לא נמצאו ערוצים מתאימים." : "הוסף פלייליסט כדי להציג ערוצים.";
+          elements.channels.append(empty);
+        } else {
+          for (const channel of channels) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = `channel${selectedChannel === channel ? " selected" : ""}`;
+            button.setAttribute("aria-pressed", String(selectedChannel === channel));
+            const initial = Array.from(channel.name)[0] || "▶";
+            button.innerHTML = `<span class="avatar">${escapeHtml(initial)}</span><span class="channel-text"><span class="channel-name">${escapeHtml(channel.name)}</span><span class="channel-meta">${escapeHtml(channel.group)}</span></span>${selectedChannel === channel ? '<span class="channel-play">▶</span>' : ""}`;
+            button.addEventListener("click", () => playChannel(channel));
+            elements.channels.append(button);
+          }
+        }
+      }
+
+      function releaseStream() {
+        if (hls) {
+          hls.destroy();
+          hls = null;
+        }
+        elements.video.pause();
+        elements.video.removeAttribute("src");
+        elements.video.load();
+      }
+
+      async function playChannel(channel) {
+        selectedChannel = channel;
+        render();
+        elements.nowTitle.textContent = channel.name;
+        elements.selectedName.textContent = channel.name;
+        elements.selectedGroup.textContent = channel.id || channel.group;
+        elements.placeholder.hidden = true;
+        elements.liveBadge.hidden = false;
+        elements.togglePlay.disabled = false;
+        elements.status.textContent = `מנסה להפעיל: ${channel.name}`;
+        releaseStream();
+        currentSource = channel.url;
+        if (window.Hls && Hls.isSupported()) {
+          hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+          hls.loadSource(channel.url);
+          hls.attachMedia(elements.video);
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            elements.video.play().catch(() => {
+              elements.status.textContent = "לחץ על הפעלה כדי להתחיל (נדרשת פעולת משתמש).";
+            });
+          });
+          hls.on(Hls.Events.ERROR, (_, data) => {
+            if (data.fatal) elements.status.textContent = "לא ניתן להפעיל את השידור. ייתכן שהוא לא זמין באזור שלך.";
+          });
+        } else {
+          elements.video.src = channel.url;
+          try {
+            await elements.video.play();
+          } catch (_) {
+            elements.status.textContent = "לחץ על הפעלה כדי להתחיל או בדוק אם השידור זמין.";
+          }
+        }
+      }
+
+      async function loadPlaylist({ url = "", file = null } = {}) {
+        elements.dialogMessage.textContent = "";
+        elements.loadPlaylist.disabled = true;
+        elements.status.textContent = "טוען רשימת ערוצים…";
+        try {
+          let text;
+          if (file) {
+            if (file.size > MAX_PLAYLIST_BYTES) throw new Error("הקובץ גדול מדי (מקסימום 5MB).");
+            text = await file.text();
+          } else {
+            const parsedUrl = new URL(url.trim());
+            if (!["http:", "https:"].includes(parsedUrl.protocol)) throw new Error("יש להזין כתובת HTTP או HTTPS.");
+            const response = await fetch(parsedUrl.href, { cache: "no-store" });
+            if (!response.ok) throw new Error(`השרת החזיר שגיאה ${response.status}.`);
+            const textBytes = await response.arrayBuffer();
+            if (textBytes.byteLength > MAX_PLAYLIST_BYTES) throw new Error("רשימת הערוצים גדולה מדי (מקסימום 5MB).");
+            text = new TextDecoder().decode(textBytes);
+          }
+          const parsed = parseM3u(text);
+          if (!parsed.length) throw new Error("לא נמצאו בפלייליסט ערוצי HTTP/HTTPS תקינים.");
+          allChannels = parsed;
+          selectedGroup = "כל הערוצים";
+          selectedChannel = null;
+          elements.search.value = "";
+          releaseStream();
+          elements.placeholder.hidden = false;
+          elements.liveBadge.hidden = true;
+          elements.nowTitle.textContent = "מוכן לצפייה";
+          elements.selectedName.textContent = "בחר ערוץ";
+          elements.selectedGroup.textContent = "הספרייה האישית שלך";
+          elements.togglePlay.disabled = true;
+          if (file) {
+            lastPlaylistUrl = "";
+            localStorage.removeItem("playlist-url");
+            elements.status.textContent = `${parsed.length} ערוצים נטענו מהקובץ`;
+          } else {
+            lastPlaylistUrl = url.trim();
+            localStorage.setItem("playlist-url", lastPlaylistUrl);
+            elements.status.textContent = `${parsed.length} ערוצים נטענו`;
+          }
+          elements.dialog.close();
+          render();
+        } catch (error) {
+          const message = error instanceof TypeError && !file
+            ? "הדפדפן לא הצליח לקרוא את הפלייליסט. בדוק חיבור או הרשאות CORS של המקור."
+            : (error.message || "טעינת הפלייליסט נכשלה.");
+          elements.dialogMessage.textContent = message;
+          elements.status.textContent = "לא ניתן לטעון את הפלייליסט";
+        } finally {
+          elements.loadPlaylist.disabled = false;
+        }
+      }
+
+      elements.openPlaylist.addEventListener("click", () => {
+        elements.playlistUrl.value = lastPlaylistUrl || DEFAULT_PLAYLIST;
+        elements.dialogMessage.textContent = "";
+        elements.dialog.showModal();
+      });
+      elements.cancelDialog.addEventListener("click", () => elements.dialog.close());
+      elements.playlistForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        loadPlaylist({ url: elements.playlistUrl.value });
+      });
+      elements.playlistFile.addEventListener("change", () => {
+        const file = elements.playlistFile.files && elements.playlistFile.files[0];
+        if (file) loadPlaylist({ file });
+      });
+      elements.search.addEventListener("input", render);
+      elements.togglePlay.addEventListener("click", () => {
+        if (!currentSource) return;
+        if (elements.video.paused) elements.video.play().catch(() => {});
+        else elements.video.pause();
+      });
+      elements.previous.addEventListener("click", () => {
+        const channels = visibleChannels();
+        const index = channels.indexOf(selectedChannel);
+        if (index > 0) playChannel(channels[index - 1]);
+      });
+      elements.next.addEventListener("click", () => {
+        const channels = visibleChannels();
+        const index = channels.indexOf(selectedChannel);
+        if (index >= 0 && index < channels.length - 1) playChannel(channels[index + 1]);
+      });
+      elements.mute.addEventListener("click", () => {
+        elements.video.muted = !elements.video.muted;
+        elements.mute.textContent = elements.video.muted ? "×" : "◖))";
+        elements.mute.setAttribute("aria-label", elements.video.muted ? "בטל השתקה" : "השתק");
+      });
+      elements.video.addEventListener("playing", () => { elements.status.textContent = `בשידור: ${selectedChannel?.name || ""}`; });
+      elements.video.addEventListener("play", () => { elements.togglePlay.textContent = "Ⅱ השהיה"; });
+      elements.video.addEventListener("pause", () => { elements.togglePlay.textContent = "▶ הפעלה"; });
+      elements.video.addEventListener("error", () => {
+        if (currentSource) elements.status.textContent = "הניגון נכשל. בדוק שהשידור פעיל ושזמין לדפדפן.";
+      });
+
+      render();
+      elements.playlistUrl.value = lastPlaylistUrl;
+      if (lastPlaylistUrl) {
+        loadPlaylist({ url: lastPlaylistUrl });
+      } else {
+        elements.status.textContent = "בחר קובץ M3U או הוסף כתובת פלייליסט";
+      }
+    })();
+  </script>
+</body>
+</html>
