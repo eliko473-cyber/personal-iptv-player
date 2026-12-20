@@ -299,7 +299,18 @@
       const HEBREW_PLAYLIST = "https://iptv-org.github.io/iptv/languages/heb.m3u";
       const DEFAULT_PRESET_ID = "israel";
       const PLAYLIST_PRESETS = [
-        { id: "israel", label: "ישראל", sources: [{ url: ISRAEL_PLAYLIST, prefix: "ישראל" }] },
+        {
+          id: "israel",
+          label: "ישראל",
+          sources: [{ url: ISRAEL_PLAYLIST, prefix: "ישראל" }],
+          channels: [{
+            name: "Private.stream",
+            url: "https://cdn-main.lolokoko.tv/Private.stream/playlist.m3u8",
+            group: "ADULTOS (+18)",
+            id: "",
+            logo: ""
+          }]
+        },
         { id: "hebrew", label: "עברית", sources: [{ url: HEBREW_PLAYLIST }] }
       ];
       const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
@@ -693,6 +704,11 @@
                   group: source.prefix ? `${source.prefix} · ${channel.group}` : channel.group
                 });
               }
+            }
+            for (const channel of preset?.channels || []) {
+              if (seenUrls.has(channel.url)) continue;
+              seenUrls.add(channel.url);
+              parsed.push(channel);
             }
           }
           if (!parsed.length) throw new Error("לא נמצאו בפלייליסט ערוצי HTTP/HTTPS תקינים.");
