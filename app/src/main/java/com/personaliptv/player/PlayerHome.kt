@@ -62,6 +62,9 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private val Screen = Color(0xFF071321)
 private val Panel = Color(0xFF0D1D30)
@@ -77,6 +80,7 @@ fun PlayerHome(
     initialPlaylistUrl: String,
     onLoadPlaylist: (String, (Result<List<Channel>>) -> Unit) -> Unit,
     onLoadPlaylistFile: (Uri, (Result<List<Channel>>) -> Unit) -> Unit,
+    onLoadProgramGuide: (String, (Result<XmltvGuide>) -> Unit) -> Unit,
     onPlaylistLoaded: (String) -> Unit,
 ) {
     var playlistUrl by remember { mutableStateOf(initialPlaylistUrl) }
@@ -91,6 +95,48 @@ fun PlayerHome(
     var volume by remember { mutableFloatStateOf(player.volume) }
     var showPlaylistDialog by remember { mutableStateOf(initialPlaylistUrl.isBlank()) }
     var dialogUrl by remember { mutableStateOf(initialPlaylistUrl) }
+    var programGuide by remember { mutableStateOf<XmltvGuide?>(null) }
+    var guideLoading by remember { mutableStateOf(false) }
+    var guideError by remember { mutableStateOf<String?>(null) }
+    var guideRequestId by remember { mutableStateOf(0) }
+
+    fun clearProgramGuide() {
+        guideRequestId += 1
+        programGuide = null
+        guideLoading = false
+        guideError = null
+    }
+
+    fun requestProgramGuide(channel: Channel) {
+        guideRequestId += 1
+        val requestId = guideRequestId
+        programGuide = null
+        guideError = null
+        val channelId = channel.id?.takeIf(String::isNotBlank)
+        if (channelId == null) {
+            guideLoading = false
+            guideError = "This channel has no EPG ID."
+            return
+        }
+        if (!XmltvParser.normalizeChannelId(channelId).endsWith(".il")) {
+            guideLoading = false
+            guideError = "The Israeli guide is only available for .il channel IDs."
+            return
+        }
+
+        guideLoading = true
+        onLoadProgramGuide(channelId) { result ->
+            if (guideRequestId == requestId && selectedChannel?.streamUrl == channel.streamUrl) {
+                guideLoading = false
+                result.onSuccess {
+                    programGuide = it
+                    guideError = null
+                }.onFailure { error ->
+                    guideError = error.message ?: "Couldn't load the program guide."
+                }
+            }
+        }
+    }
 
     fun load(url: String) {
         loading = true
@@ -103,6 +149,7 @@ fun PlayerHome(
                 selectedChannel = null
                 selectedGroup = "All channels"
                 searchQuery = ""
+                clearProgramGuide()
                 onPlaylistLoaded(url.trim())
                 message = "${loaded.size} channels ready"
                 showPlaylistDialog = false
@@ -122,6 +169,7 @@ fun PlayerHome(
                 selectedChannel = null
                 selectedGroup = "All channels"
                 searchQuery = ""
+                clearProgramGuide()
                 message = "${loaded.size} channels loaded from file"
                 showPlaylistDialog = false
             }.onFailure { error ->
@@ -139,6 +187,7 @@ fun PlayerHome(
         selectedChannel = channel
         playbackError = null
         message = null
+        requestProgramGuide(channel)
         player.setMediaItem(MediaItem.fromUri(channel.streamUrl))
         player.prepare()
         player.play()
@@ -412,7 +461,12 @@ fun PlayerHome(
                     },
                 )
 
-                ProgramDetails(channel = selectedChannel)
+                ProgramDetails(
+                    channel = selectedChannel,
+                    guide = programGuide,
+                    guideLoading = guideLoading,
+                    guideError = guideError,
+                )
             }
         }
     }
@@ -709,7 +763,31 @@ private fun PlaybackControls(
 }
 
 @Composable
-private fun ProgramDetails(channel: Channel?) {
+private fun ProgramDetails(
+    channel: Channel?,
+    guide: XmltvGuide?,
+    guideLoading: Boolean,
+    guideError: String?,
+) {
+    val current = guide?.current
+    val next = guide?.next
+    val guideTitle = when {
+        channel == null -> "Select a channel for program details"
+        guideLoading -> "Loading Israeli program guide…"
+        guideError != null -> "Israeli program guide unavailable"
+        current != null -> current.title
+        next != null -> "Next: ${next.title}"
+        else -> "No listings found for this channel"
+    }
+    val guideNote = when {
+        channel == null -> "Program information appears for matching Israeli channels."
+        guideLoading -> "Loading the XMLTV schedule."
+        guideError != null -> guideError
+        current != null -> "Now until ${formatProgramTime(current.stopMillis)}" +
+            (next?.let { " · Next: ${it.title} (${formatProgramTime(it.startMillis)})" } ?: "")
+        next != null -> "Starts at ${formatProgramTime(next.startMillis)}"
+        else -> "No current or upcoming program is available."
+    }
     Row(
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(14.dp)).background(Panel)
@@ -742,14 +820,17 @@ private fun ProgramDetails(channel: Channel?) {
             Text("PROGRAM GUIDE", color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             Spacer(Modifier.height(5.dp))
             Text(
-                "No EPG data in this playlist",
+                guideTitle,
                 color = Color(0xFFD4DFEC),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text("Program details appear when guide data is available.", color = Muted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(guideNote, color = Muted, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
+
+private fun formatProgramTime(timestampMillis: Long): String =
+    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestampMillis))

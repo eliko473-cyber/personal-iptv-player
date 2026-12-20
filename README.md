@@ -4,7 +4,7 @@ A personal IPTV player for Android TV and the web. The Android app uses an M3U/M
 
 ## Web version
 
-The web version loads Israeli channels by default in an expandable Israel folder, with channel categories inside. A Hebrew-language playlist is also available. For Israeli channels, it matches the XMLTV guide from [IPTV-EPG.org](https://iptv-epg.org/files/epg-il.xml) by channel ID and shows current and upcoming programs. The guide feed is downloaded during web deployment because the provider does not allow browser cross-origin requests. Visitors can replace the playlist with a URL or local M3U file. The Android app starts without a bundled playlist and lets each user load their own URL or local M3U file. Playback availability depends on the selected source and browser CORS/region restrictions.
+The web version loads Israeli channels by default in an expandable Israel folder, with channel categories inside. A Hebrew-language playlist is also available. The web and Android players match Israeli channels to the XMLTV guide from [IPTV-EPG.org](https://iptv-epg.org/files/epg-il.xml) by channel ID and show current and upcoming programs when a matching ID is available. The guide feed is downloaded during web deployment because the provider does not allow browser cross-origin requests; Android loads it directly when an Israeli channel is selected. Visitors can replace the web playlist with a URL or local M3U file. The Android app starts without a bundled playlist and lets each user load their own URL or local M3U file. Playback availability depends on the selected source and browser CORS/region restrictions.
 
 ## Features
 

@@ -12,11 +12,16 @@ import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.FilterInputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
 class MainActivity : ComponentActivity() {
     private lateinit var player: ExoPlayer
+    @Volatile
+    private var cachedEpgSchedule: Map<String, List<XmltvProgram>>? = null
+    private val epgLock = Any()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,9 +43,49 @@ class MainActivity : ComponentActivity() {
                     initialPlaylistUrl = savedPlaylistUrl,
                     onLoadPlaylist = ::loadPlaylist,
                     onLoadPlaylistFile = ::loadPlaylistFile,
+                    onLoadProgramGuide = ::loadProgramGuide,
                     onPlaylistLoaded = { url -> preferences.edit().putString("playlist_url", url).apply() },
                 )
             }
+        }
+    }
+
+    private fun loadProgramGuide(channelId: String, onResult: (Result<XmltvGuide>) -> Unit) {
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val schedule = synchronized(epgLock) {
+                        cachedEpgSchedule ?: downloadEpgSchedule().also { cachedEpgSchedule = it }
+                    }
+                    XmltvParser.findGuide(schedule, channelId)
+                }
+            }
+            onResult(result)
+        }
+    }
+
+    private fun downloadEpgSchedule(): Map<String, List<XmltvProgram>> {
+        val connection = URL(EPG_URL).openConnection() as HttpURLConnection
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 45_000
+        connection.instanceFollowRedirects = true
+        connection.setRequestProperty("User-Agent", "PersonalIPTV/1.0")
+        try {
+            connection.connect()
+            check(connection.responseCode in 200..299) {
+                "Program guide request failed (HTTP ${connection.responseCode})."
+            }
+            val contentLength = connection.contentLength.toLong()
+            check(contentLength < 0L || contentLength <= MAX_EPG_BYTES) {
+                "Program guide is larger than 50 MB."
+            }
+            val schedule = connection.inputStream.use { input ->
+                XmltvParser.parse(LimitedInputStream(input, MAX_EPG_BYTES))
+            }
+            check(schedule.isNotEmpty()) { "The program guide contains no scheduled programs." }
+            return schedule
+        } finally {
+            connection.disconnect()
         }
     }
 
@@ -120,5 +165,31 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val MAX_PLAYLIST_CHARS = 5 * 1024 * 1024
+        private const val MAX_EPG_BYTES = 50L * 1024 * 1024
+        private const val EPG_URL = "https://iptv-epg.org/files/epg-il.xml"
+    }
+
+    private class LimitedInputStream(
+        input: InputStream,
+        private val maxBytes: Long,
+    ) : FilterInputStream(input) {
+        private var bytesRead = 0L
+
+        override fun read(): Int {
+            val value = super.read()
+            if (value >= 0) recordBytes(1)
+            return value
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            val count = super.read(buffer, offset, length)
+            if (count > 0) recordBytes(count)
+            return count
+        }
+
+        private fun recordBytes(count: Int) {
+            bytesRead += count
+            check(bytesRead <= maxBytes) { "Program guide is larger than 50 MB." }
+        }
     }
 }
