@@ -263,8 +263,8 @@
         </div>
         <div class="guide-column">
           <div class="guide-label">מדריך תוכניות</div>
-          <div class="guide-title">אין נתוני EPG בפלייליסט</div>
-          <div class="guide-note">מידע על תוכניות יוצג אם יהיה זמין במקור.</div>
+          <div class="guide-title" id="guide-title">בחר ערוץ ישראלי להצגת תוכניות</div>
+          <div class="guide-note" id="guide-note">מדריך השידורים נטען לפי בחירת הערוץ.</div>
         </div>
       </div>
     </section>
@@ -304,8 +304,8 @@
           { url: ISRAEL_PLAYLIST, prefix: "ישראל" },
           { url: TURKISH_PLAYLIST, prefix: "טורקיה" }
         ] },
-        { id: "israel", label: "ישראל", sources: [{ url: ISRAEL_PLAYLIST }] },
-        { id: "turkish", label: "טורקית", sources: [{ url: TURKISH_PLAYLIST }] },
+        { id: "israel", label: "ישראל", sources: [{ url: ISRAEL_PLAYLIST, prefix: "ישראל" }] },
+        { id: "turkish", label: "טורקית", sources: [{ url: TURKISH_PLAYLIST, prefix: "טורקיה" }] },
         { id: "hebrew", label: "עברית", sources: [{ url: HEBREW_PLAYLIST }] }
       ];
       const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
@@ -323,7 +323,8 @@
         liveBadge: $("live-badge"), selectedName: $("selected-name"),
         selectedGroup: $("selected-group"), togglePlay: $("toggle-play"),
         previous: $("previous"), next: $("next"), mute: $("mute"),
-        libraryIndicator: $("library-indicator")
+        libraryIndicator: $("library-indicator"),
+        guideTitle: $("guide-title"), guideNote: $("guide-note")
       };
 
       for (const preset of PLAYLIST_PRESETS) {
@@ -338,6 +339,8 @@
       let selectedChannel = null;
       let hls = null;
       let currentSource = "";
+      let epgSchedulePromise = null;
+      let guideRequestId = 0;
       const savedPlaylistUrl = localStorage.getItem("playlist-url") || "";
       const savedPresetId = localStorage.getItem("playlist-preset") || "";
       const knownSavedPreset = PLAYLIST_PRESETS.some((preset) => preset.id === savedPresetId);
@@ -397,6 +400,107 @@
         const textBytes = await response.arrayBuffer();
         if (textBytes.byteLength > MAX_PLAYLIST_BYTES) throw new Error("רשימת הערוצים גדולה מדי (מקסימום 5MB).");
         return new TextDecoder().decode(textBytes);
+      }
+
+      function normalizeEpgId(value) {
+        return value.trim().toLocaleLowerCase()
+          .replace(/@[^.]*$/, "")
+          .replace(/(?:hd|sd)(?=\.il$)/, "");
+      }
+
+      function parseXmltvDate(value) {
+        const match = /^(\d{14})(?:\s*([+-])(\d{2})(\d{2}))?$/.exec(value.trim());
+        if (!match) return null;
+        const digits = match[1];
+        const timestamp = Date.UTC(
+          Number(digits.slice(0, 4)), Number(digits.slice(4, 6)) - 1,
+          Number(digits.slice(6, 8)), Number(digits.slice(8, 10)),
+          Number(digits.slice(10, 12)), Number(digits.slice(12, 14))
+        );
+        if (!Number.isFinite(timestamp)) return null;
+        const offset = match[2]
+          ? (Number(match[3]) * 60 + Number(match[4])) * (match[2] === "+" ? 1 : -1)
+          : 0;
+        return timestamp - offset * 60_000;
+      }
+
+      function loadEpgSchedule() {
+        if (!epgSchedulePromise) {
+          epgSchedulePromise = (async () => {
+            const response = await fetch(new URL("epg-il.xml", document.baseURI), { cache: "no-cache" });
+            if (!response.ok) throw new Error(`השרת החזיר שגיאה ${response.status}.`);
+            const bytes = await response.arrayBuffer();
+            if (bytes.byteLength > 50 * 1024 * 1024) throw new Error("קובץ מדריך התוכניות גדול מדי.");
+            const documentXml = new DOMParser().parseFromString(new TextDecoder().decode(bytes), "application/xml");
+            if (documentXml.querySelector("parsererror") || documentXml.documentElement.tagName !== "tv") {
+              throw new Error("קובץ מדריך התוכניות אינו XMLTV תקין.");
+            }
+
+            const schedule = new Map();
+            for (const programme of documentXml.getElementsByTagName("programme")) {
+              const channelId = normalizeEpgId(programme.getAttribute("channel") || "");
+              const start = parseXmltvDate(programme.getAttribute("start") || "");
+              const stop = parseXmltvDate(programme.getAttribute("stop") || "");
+              const title = programme.getElementsByTagName("title")[0]?.textContent?.trim() || "";
+              if (!channelId || start === null || stop === null || stop <= start || !title) continue;
+              if (!schedule.has(channelId)) schedule.set(channelId, []);
+              schedule.get(channelId).push({ start, stop, title });
+            }
+            for (const programmes of schedule.values()) programmes.sort((a, b) => a.start - b.start);
+            return schedule;
+          })().catch((error) => {
+            epgSchedulePromise = null;
+            throw error;
+          });
+        }
+        return epgSchedulePromise;
+      }
+
+      function resetProgramGuide() {
+        guideRequestId += 1;
+        elements.guideTitle.textContent = "בחר ערוץ ישראלי להצגת תוכניות";
+        elements.guideNote.textContent = "מדריך השידורים נטען לפי בחירת הערוץ.";
+      }
+
+      async function updateProgramGuide(channel) {
+        const requestId = ++guideRequestId;
+        if (!channel.group.startsWith("ישראל · ") && !normalizeEpgId(channel.id || "").endsWith(".il")) {
+          elements.guideTitle.textContent = "מדריך התוכניות לישראל בלבד";
+          elements.guideNote.textContent = "לא הוגדר מקור מדריך לתוכן הטורקי.";
+          return;
+        }
+        if (!channel.id) {
+          elements.guideTitle.textContent = "אין מזהה מדריך לערוץ";
+          elements.guideNote.textContent = "לא ניתן להתאים את הערוץ ללוח השידורים.";
+          return;
+        }
+        elements.guideTitle.textContent = "טוען מדריך תוכניות…";
+        elements.guideNote.textContent = "";
+        try {
+          const schedule = await loadEpgSchedule();
+          if (requestId !== guideRequestId) return;
+          const programmes = schedule.get(normalizeEpgId(channel.id)) || [];
+          const now = Date.now();
+          const current = programmes.find((programme) => programme.start <= now && programme.stop > now);
+          const next = programmes.find((programme) => programme.start > now);
+          const formatTime = (timestamp) => new Intl.DateTimeFormat("he-IL", {
+            hour: "2-digit", minute: "2-digit"
+          }).format(new Date(timestamp));
+          if (current) {
+            elements.guideTitle.textContent = current.title;
+            elements.guideNote.textContent = `עכשיו · עד ${formatTime(current.stop)}${next ? ` · הבא: ${next.title} (${formatTime(next.start)})` : ""}`;
+          } else if (next) {
+            elements.guideTitle.textContent = `הבא: ${next.title}`;
+            elements.guideNote.textContent = `מתחיל ב-${formatTime(next.start)}`;
+          } else {
+            elements.guideTitle.textContent = "אין תוכנית זמינה כרגע";
+            elements.guideNote.textContent = "לא נמצא מידע עבור הערוץ בשעות הקרובות.";
+          }
+        } catch (error) {
+          if (requestId !== guideRequestId) return;
+          elements.guideTitle.textContent = "מדריך התוכניות לא זמין";
+          elements.guideNote.textContent = error.message || "בדוק חיבור לאינטרנט ונסה לבחור ערוץ שוב.";
+        }
       }
 
       function visibleChannels() {
@@ -533,6 +637,7 @@
         elements.nowTitle.textContent = channel.name;
         elements.selectedName.textContent = channel.name;
         elements.selectedGroup.textContent = channel.id || channel.group;
+        updateProgramGuide(channel);
         elements.placeholder.hidden = true;
         elements.liveBadge.hidden = false;
         elements.togglePlay.disabled = false;
@@ -593,6 +698,7 @@
           allChannels = parsed;
           selectedGroup = "כל הערוצים";
           selectedChannel = null;
+          resetProgramGuide();
           elements.search.value = "";
           releaseStream();
           elements.placeholder.hidden = false;

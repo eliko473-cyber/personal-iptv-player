@@ -28,6 +28,14 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Fetch Israeli EPG data
+        run: |
+          curl --fail --location --silent --show-error --max-filesize 50000000 \
+            https://iptv-epg.org/files/epg-il.xml \
+            --output docs/epg-il.xml
+          grep -q '<tv' docs/epg-il.xml
+          grep -q '<programme ' docs/epg-il.xml
+
       - name: Validate web app files
         run: test -s docs/index.html
 
