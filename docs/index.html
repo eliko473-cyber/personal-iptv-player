@@ -3,43 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071321">
+  <meta name="theme-color" content="#17130f">
   <meta name="description" content="נגן IPTV אישי. טענו פלייליסט M3U או M3U8 משלכם.">
   <title>טלוויזיה חיה – ערוצים</title>
   <style>
     :root {
       color-scheme: dark;
-      font-family: "Segoe UI", Arial, sans-serif;
-      background: #071321;
-      color: #f4f8fc;
-      --panel: #0d1d30;
-      --raised: #122741;
-      --line: #1e3856;
-      --muted: #91a6bd;
-      --accent: #4aa8ff;
+      font-family: "Segoe UI", "Arial", sans-serif;
+      background: #17130f;
+      color: #f7f2e8;
+      --panel: #211d18;
+      --raised: #302921;
+      --line: #4a4034;
+      --muted: #b9ae9d;
+      --accent: #c7a86b;
+      --accent-soft: #e1c894;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: #071321; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% -20%, rgba(199,168,107,.12), transparent 38%),
+        linear-gradient(145deg, #17130f 0%, #1d1813 55%, #14110e 100%);
+    }
     button, input { font: inherit; }
     button { cursor: pointer; }
     .topbar {
       min-height: 70px; padding: 10px 28px; display: flex; align-items: center;
-      gap: 13px; background: #0a192a; border-bottom: 1px solid var(--line);
+      gap: 13px; background: rgba(28,24,19,.96); border-bottom: 1px solid #61523f;
+      box-shadow: 0 8px 28px rgba(0,0,0,.22);
     }
     .brand-mark {
       width: 38px; height: 38px; display: grid; place-items: center;
-      border-radius: 11px; background: var(--accent); color: #071321; font-size: 15px;
+      border-radius: 50%; background: var(--accent); color: #211d18; font-size: 15px;
+      box-shadow: inset 0 0 0 4px #2c271f, 0 0 18px rgba(199,168,107,.16);
     }
-    .brand { font-size: 15px; font-weight: 750; letter-spacing: .5px; }
-    .tagline { margin-top: 4px; color: var(--muted); font-size: 9px; letter-spacing: 1px; }
-    .nav-label { margin-right: 22px; padding-right: 20px; border-right: 1px solid var(--line); color: #8fc7ff; font-size: 11px; font-weight: 700; }
+    .brand { font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 700; letter-spacing: .2px; }
+    .tagline { margin-top: 3px; color: var(--muted); font-size: 9px; letter-spacing: 2px; }
+    .nav-label { margin-right: 22px; padding-right: 20px; border-right: 1px solid var(--line); color: var(--accent-soft); font-size: 11px; font-weight: 700; }
     .spacer { flex: 1; }
     .status { max-width: 260px; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .playlist-button, .outline-button {
-      min-height: 37px; padding: 0 14px; border: 1px solid #315174; border-radius: 9px;
+      min-height: 37px; padding: 0 14px; border: 1px solid #746448; border-radius: 4px;
       background: transparent; color: white; font-size: 11px;
     }
-    .playlist-button:hover, .outline-button:hover { background: #153250; }
+    .playlist-button:hover, .outline-button:hover { background: #3a3023; border-color: var(--accent); }
     .layout {
       min-height: calc(100vh - 70px); padding: 20px 28px;
       display: grid; grid-template-columns: minmax(190px, .78fr) minmax(260px, 1.05fr) minmax(400px, 1.95fr);
@@ -47,7 +56,8 @@
     }
     .panel {
       min-width: 0; min-height: 0; border: 1px solid var(--line);
-      border-radius: 17px; background: var(--panel);
+      border-radius: 8px; background: var(--panel);
+      box-shadow: 0 12px 32px rgba(0,0,0,.16);
     }
     .library, .channels { padding: 15px; }
     .library, .channels, .player-panel { direction: rtl; }
@@ -58,47 +68,47 @@
     .groups, .channel-list { display: grid; gap: 6px; margin-top: 14px; }
     .group {
       min-height: 40px; padding: 0 10px; border: 1px solid transparent;
-      border-radius: 9px; display: flex; align-items: center; gap: 9px;
+      border-radius: 4px; display: flex; align-items: center; gap: 9px;
       color: #d4dfec; font-size: 11px; text-align: right; background: transparent;
     }
-    .group:hover, .group.active { background: #153250; }
-    .group.active { border-color: var(--accent); color: white; }
-    .dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #45617d; }
+    .group:hover, .group.active { background: #3a3023; }
+    .group.active { border-color: #806c4b; color: #fff8e9; }
+    .dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #75684f; }
     .group.active .dot { background: var(--accent); }
     .count { margin-right: auto; color: var(--muted); font-size: 9px; }
     .country-folder { min-width: 0; }
     .country-folder > summary {
       min-height: 40px; padding: 0 10px; border: 1px solid transparent;
-      border-radius: 9px; display: flex; align-items: center; gap: 9px;
+      border-radius: 4px; display: flex; align-items: center; gap: 9px;
       color: #d4dfec; font-size: 11px; cursor: pointer; list-style: none;
     }
     .country-folder > summary::-webkit-details-marker { display: none; }
-    .country-folder > summary:hover, .country-folder > summary.active { background: #153250; }
-    .country-folder > summary.active { border-color: var(--accent); color: white; }
+    .country-folder > summary:hover, .country-folder > summary.active { background: #3a3023; }
+    .country-folder > summary.active { border-color: #806c4b; color: #fff8e9; }
     .folder-chevron { color: var(--muted); transition: transform .15s ease; }
     .country-folder[open] .folder-chevron { transform: rotate(90deg); }
     .folder-children { margin-right: 10px; padding-right: 8px; border-right: 1px solid var(--line); }
     .group.group-child { width: 100%; min-height: 34px; padding-right: 8px; font-size: 10px; }
     .channels-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .channels-title { font-size: 17px; font-weight: 700; }
+    .channels-title { font-family: Georgia, "Times New Roman", serif; font-size: 19px; font-weight: 700; }
     .channels-count { margin-top: 4px; color: var(--muted); font-size: 9px; letter-spacing: 1.2px; }
     .search {
       width: 100%; height: 38px; margin: 13px 0 10px; padding: 0 10px;
-      border: 1px solid var(--line); border-radius: 9px; outline: none;
-      background: #091728; color: white; font-size: 11px;
+      border: 1px solid var(--line); border-radius: 4px; outline: none;
+      background: #17130f; color: white; font-size: 11px;
     }
     .search:focus, .url-input:focus { border-color: var(--accent); }
     .channel-list { max-height: calc(100vh - 210px); margin-top: 0; overflow-x: hidden; overflow-y: auto; }
     .channel {
       width: 100%; min-height: 53px; padding: 7px 9px; border: 1px solid transparent;
-      border-radius: 10px; display: flex; align-items: center; gap: 9px;
-      background: #102239; color: white; text-align: right;
+      border-radius: 5px; display: flex; align-items: center; gap: 9px;
+      background: #2a251f; color: white; text-align: right;
     }
-    .channel:hover, .channel.selected { background: #153250; }
-    .channel.selected { border-color: var(--accent); }
+    .channel:hover, .channel.selected { background: #3a3023; }
+    .channel.selected { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
     .avatar {
       width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center;
-      border-radius: 9px; background: #1b3a5c; color: #8fc7ff; font-size: 13px; font-weight: 700;
+      border-radius: 4px; background: #514739; color: #ecd49f; font-size: 13px; font-weight: 700;
     }
     .channel-text { min-width: 0; flex: 1; }
     .channel-name, .channel-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -113,21 +123,22 @@
     .screen {
       position: relative; width: 100%; min-height: 200px; flex: 1;
       aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line);
-      border-radius: 16px; background: #000;
+      border-radius: 8px; background: #000;
+      box-shadow: 0 14px 34px rgba(0,0,0,.32);
     }
     video { width: 100%; height: 100%; display: block; object-fit: contain; }
     .screen-placeholder {
       position: absolute; inset: 0; display: grid; place-content: center;
       justify-items: center; padding: 18px; background:
-        radial-gradient(ellipse at 50% 45%, rgba(32, 97, 158, .3), transparent 49%),
-        linear-gradient(140deg, #10243b, #071321 74%);
+        radial-gradient(ellipse at 50% 45%, rgba(199,168,107,.16), transparent 49%),
+        linear-gradient(140deg, #30291f, #17130f 74%);
       text-align: center; pointer-events: none;
     }
     .screen-placeholder[hidden] { display: none; }
     .play-circle {
       width: 56px; height: 56px; display: grid; place-items: center;
-      border: 1px solid #75bdff; border-radius: 50%; background: rgba(74,168,255,.16);
-      color: #8fc7ff; font-size: 20px; padding-right: 2px;
+      border: 1px solid var(--accent-soft); border-radius: 50%; background: rgba(199,168,107,.12);
+      color: var(--accent-soft); font-size: 20px; padding-right: 2px;
     }
     .placeholder-title { margin-top: 11px; font-size: 13px; font-weight: 650; }
     .placeholder-subtitle { margin-top: 5px; color: var(--muted); font-size: 10px; }
@@ -138,27 +149,27 @@
     .live-badge[hidden] { display: none; }
     .controls {
       min-height: 48px; padding: 4px 10px; display: flex; align-items: center;
-      gap: 7px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+      gap: 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
     }
     .control {
       min-width: 34px; min-height: 34px; padding: 0 9px; border: 0;
       border-radius: 8px; background: transparent; color: white; font-size: 12px;
     }
-    .control:hover { background: #153250; }
-    .control.primary { padding: 0 14px; background: var(--accent); color: #071321; font-weight: 700; }
+    .control:hover { background: #3a3023; }
+    .control.primary { padding: 0 14px; background: var(--accent); color: #211d18; font-weight: 700; border-radius: 3px; }
     .control.primary:disabled { opacity: .45; cursor: default; }
     .guide {
       min-height: 88px; padding: 12px; display: grid; grid-template-columns: 1fr 1.25fr;
       align-items: center; gap: 15px; border: 1px solid var(--line);
-      border-radius: 12px; background: var(--panel);
+      border-radius: 6px; background: var(--panel);
     }
     .guide-column + .guide-column { padding-right: 15px; border-right: 1px solid var(--line); }
     .guide-label { color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: 1px; }
     .guide-title { margin-top: 6px; font-size: 11px; font-weight: 650; }
     .guide-note { margin-top: 4px; color: var(--muted); font-size: 9px; }
     dialog {
-      width: min(520px, calc(100vw - 32px)); padding: 0; border: 1px solid #315174;
-      border-radius: 16px; background: #12243a; color: white;
+      width: min(520px, calc(100vw - 32px)); padding: 0;       border: 1px solid #746448;
+      border-radius: 8px; background: #211d18; color: white;
     }
     dialog::backdrop { background: rgba(0,0,0,.68); }
     .dialog-content { padding: 20px; }
@@ -166,16 +177,16 @@
     .dialog-content p { color: var(--muted); font-size: 12px; line-height: 1.55; }
     .url-input {
       width: 100%; min-height: 42px; margin: 8px 0; padding: 0 11px;
-      border: 1px solid var(--line); border-radius: 9px; outline: none;
-      background: #091728; color: white; direction: ltr; text-align: left; font-size: 12px;
+      border: 1px solid var(--line); border-radius: 4px; outline: none;
+      background: #17130f; color: white; direction: ltr; text-align: left; font-size: 12px;
     }
     select.url-input { direction: rtl; text-align: right; }
     .dialog-actions { margin-top: 13px; display: flex; justify-content: flex-start; gap: 8px; }
     .primary-button {
       min-height: 38px; padding: 0 14px; border: 0; border-radius: 9px;
-      background: var(--accent); color: #071321; font-size: 11px; font-weight: 700;
+      background: var(--accent); color: #211d18; font-size: 11px; font-weight: 700;
     }
-    .file-label { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border: 1px solid #315174; border-radius: 9px; color: white; font-size: 11px; cursor: pointer; }
+    .file-label { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border: 1px solid #746448; border-radius: 4px; color: white; font-size: 11px; cursor: pointer; }
     .file-label input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
     .message { min-height: 16px; color: #ff9a9f; font-size: 11px; }
     @media (max-width: 960px) {
@@ -192,13 +203,13 @@
       .channels { order: 3; }
       .player-panel { order: 1; }
       .groups { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
-      .group { background: #102239; }
+      .group { background: #2a251f; }
       .channel-list { max-height: 38vh; }
       .screen { min-height: 190px; }
       .guide { grid-template-columns: 1fr; }
       .guide-column + .guide-column { padding: 10px 0 0; border-right: 0; border-top: 1px solid var(--line); }
     }
-    :focus-visible { outline: 2px solid #8fc7ff; outline-offset: 2px; }
+    :focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
   </style>
 </head>
 <body>
