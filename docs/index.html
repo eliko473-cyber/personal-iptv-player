@@ -308,6 +308,7 @@
       "use strict";
       const ISRAEL_PLAYLIST = "https://iptv-org.github.io/iptv/countries/il.m3u";
       const HEBREW_PLAYLIST = "https://iptv-org.github.io/iptv/languages/heb.m3u";
+      const VERIFIED_PLAYLIST = "https://nexonic-technologies.github.io/nexonic-iptv/playlists/verified.m3u";
       const DEFAULT_PRESET_ID = "israel";
       const PLAYLIST_PRESETS = [
         {
@@ -422,7 +423,8 @@
             }
           ]
         },
-        { id: "hebrew", label: "עברית", sources: [{ url: HEBREW_PLAYLIST }] }
+        { id: "hebrew", label: "עברית", sources: [{ url: HEBREW_PLAYLIST }] },
+        { id: "verified", label: "רשימה מאומתת", sources: [{ url: VERIFIED_PLAYLIST }] }
       ];
       const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
       const $ = (id) => document.getElementById(id);
