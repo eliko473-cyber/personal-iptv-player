@@ -49,6 +49,12 @@
       background: transparent; color: white; font-size: 11px;
     }
     .playlist-button:hover, .outline-button:hover { background: #3a3023; border-color: var(--accent); }
+    .adult-button {
+      min-height: 37px; padding: 0 12px; border: 1px solid #746448; border-radius: 4px;
+      background: transparent; color: #f7f2e8; font-size: 11px;
+    }
+    .adult-button:hover { background: #3a3023; border-color: var(--accent); }
+    .adult-button.unlocked { border-color: var(--accent); color: var(--accent-soft); }
     .layout {
       min-height: calc(100vh - 70px); padding: 20px 28px;
       display: grid; grid-template-columns: minmax(190px, .78fr) minmax(260px, 1.05fr) minmax(400px, 1.95fr);
@@ -222,6 +228,7 @@
     <div class="nav-label">ערוצים חיים</div>
     <div class="spacer"></div>
     <div class="status" id="status" role="status">טוען רשימת ערוצים…</div>
+    <button class="adult-button" id="adult-lock" type="button" title="נעילת תוכן למבוגרים">🔒 תוכן למבוגרים</button>
     <button class="playlist-button" id="open-playlist">⚙ רשימת ערוצים</button>
   </header>
 
@@ -298,6 +305,20 @@
       <div class="dialog-actions">
         <button class="primary-button" id="load-playlist" type="submit">טעינה</button>
         <button class="outline-button" id="cancel-dialog" type="button">ביטול</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="adult-dialog">
+    <form class="dialog-content" id="adult-form">
+      <h2>תוכן למבוגרים</h2>
+      <p>גישה לתוכן למבוגרים מוגבלת ומבוקשת בקוד בן 6 ספרות. הקוד נשמר רק במכשיר ולא נשלח לשרת.</p>
+      <label for="adult-pin">קוד נעילה</label>
+      <input class="url-input" id="adult-pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="current-password" direction="rtl">
+      <div class="message" id="adult-message" role="alert"></div>
+      <div class="dialog-actions">
+        <button class="primary-button" type="submit">פתיחה</button>
+        <button class="outline-button" id="cancel-adult" type="button">ביטול</button>
       </div>
     </form>
   </dialog>
@@ -437,6 +458,9 @@
         playlistPreset: $("playlist-preset"),
         playlistFile: $("playlist-file"), dialogMessage: $("dialog-message"),
         cancelDialog: $("cancel-dialog"), loadPlaylist: $("load-playlist"),
+        adultLock: $("adult-lock"), adultDialog: $("adult-dialog"),
+        adultForm: $("adult-form"), adultPin: $("adult-pin"),
+        adultMessage: $("adult-message"), cancelAdult: $("cancel-adult"),
         video: $("video"), placeholder: $("placeholder"), nowTitle: $("now-title"),
         liveBadge: $("live-badge"), selectedName: $("selected-name"),
         selectedGroup: $("selected-group"), togglePlay: $("toggle-play"),
@@ -459,6 +483,8 @@
       let currentSource = "";
       let epgSchedulePromise = null;
       let guideRequestId = 0;
+      let adultUnlocked = false;
+      const adultPin = "123456";
       const savedPlaylistUrl = localStorage.getItem("playlist-url") || "";
       const savedPresetId = localStorage.getItem("playlist-preset") || "";
       const removedPresetSelected = ["israel-turkey", "turkish"].includes(savedPresetId);
@@ -628,9 +654,46 @@
         }
       }
 
+      function isAdultChannel(channel) {
+        const value = `${channel.name || ""} ${channel.group || ""}`.toLocaleLowerCase();
+        return /\b(?:xxx|adult|adultos|porn|erotic|18\+)\b|(?:\+18)|מבוגר/.test(value);
+      }
+
+      function lockAdultContent() {
+        adultUnlocked = false;
+        elements.adultLock.textContent = "🔒 תוכן למבוגרים";
+        elements.adultLock.classList.remove("unlocked");
+        if (selectedChannel && isAdultChannel(selectedChannel)) {
+          releaseStream();
+          selectedChannel = null;
+          resetProgramGuide();
+          elements.placeholder.hidden = false;
+          elements.liveBadge.hidden = true;
+          elements.nowTitle.textContent = "מוכן לצפייה";
+          elements.selectedName.textContent = "בחר ערוץ";
+          elements.selectedGroup.textContent = "הספרייה האישית שלך";
+          elements.togglePlay.disabled = true;
+        }
+        if (isAdultChannel({ name: selectedGroup, group: selectedGroup })) {
+          selectedGroup = "כל הערוצים";
+        }
+        render();
+        elements.status.textContent = "תוכן למבוגרים נעול";
+      }
+
+      function unlockAdultContent() {
+        adultUnlocked = true;
+        elements.adultLock.textContent = "🔓 תוכן למבוגרים";
+        elements.adultLock.classList.add("unlocked");
+        elements.adultDialog.close();
+        render();
+        elements.status.textContent = "תוכן למבוגרים פתוח";
+      }
+
       function visibleChannels() {
         const query = elements.search.value.trim().toLocaleLowerCase();
         return allChannels.filter((channel) =>
+          (adultUnlocked || !isAdultChannel(channel)) &&
           (selectedGroup === "כל הערוצים" ||
             (selectedGroup === "ישראל"
               ? channel.group.startsWith("ישראל · ")
@@ -678,13 +741,16 @@
           Array.from(elements.groups.querySelectorAll(".country-folder"))
             .map((folder) => [folder.dataset.country, folder.open])
         );
+        const visibleLibraryChannels = adultUnlocked
+          ? allChannels
+          : allChannels.filter((channel) => !isAdultChannel(channel));
         const countryNames = ["ישראל"].filter((country) =>
-          allChannels.some((channel) => channel.group.startsWith(`${country} · `))
+          visibleLibraryChannels.some((channel) => channel.group.startsWith(`${country} · `))
         );
-        const categoryNames = [...new Set(allChannels.map((channel) => channel.group))]
+        const categoryNames = [...new Set(visibleLibraryChannels.map((channel) => channel.group))]
           .filter((group) => !countryNames.some((country) => group.startsWith(`${country} · `)))
           .sort((a, b) => a.localeCompare(b, "he"));
-        const categoryCount = new Set(allChannels.map((channel) => channel.group)).size;
+        const categoryCount = new Set(visibleLibraryChannels.map((channel) => channel.group)).size;
         elements.groupCount.textContent = countryNames.length
           ? `${countryNames.length} תיקיות · ${categoryCount} קבוצות`
           : `${categoryCount} קבוצות`;
@@ -699,9 +765,9 @@
           button.addEventListener("click", () => { selectedGroup = group; updateGroupSelection(); });
           elements.groups.append(button);
         };
-        createGroupButton("כל הערוצים", "כל הערוצים", allChannels.length);
+        createGroupButton("כל הערוצים", "כל הערוצים", visibleLibraryChannels.length);
         for (const country of countryNames) {
-          const channelsInCountry = allChannels.filter((channel) => channel.group.startsWith(`${country} · `));
+          const channelsInCountry = visibleLibraryChannels.filter((channel) => channel.group.startsWith(`${country} · `));
           const folder = document.createElement("details");
           folder.className = "country-folder";
           folder.dataset.country = country;
@@ -757,6 +823,13 @@
       }
 
       async function playChannel(channel) {
+        if (isAdultChannel(channel) && !adultUnlocked) {
+          elements.adultMessage.textContent = "";
+          elements.adultPin.value = "";
+          elements.adultDialog.showModal();
+          elements.adultPin.focus();
+          return;
+        }
         selectedChannel = channel;
         render();
         elements.nowTitle.textContent = channel.name;
@@ -868,6 +941,28 @@
           elements.loadPlaylist.disabled = false;
         }
       }
+
+      elements.adultLock.addEventListener("click", () => {
+        if (adultUnlocked) {
+          lockAdultContent();
+        } else {
+          elements.adultPin.value = "";
+          elements.adultMessage.textContent = "";
+          elements.adultDialog.showModal();
+          elements.adultPin.focus();
+        }
+      });
+      elements.cancelAdult.addEventListener("click", () => elements.adultDialog.close());
+      elements.adultForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (elements.adultPin.value === adultPin) {
+          elements.adultMessage.textContent = "";
+          unlockAdultContent();
+        } else {
+          elements.adultMessage.textContent = "קוד שגוי.";
+          elements.adultPin.select();
+        }
+      });
 
       elements.openPlaylist.addEventListener("click", () => {
         const preset = PLAYLIST_PRESETS.find((item) => item.id === lastPlaylistPreset);
