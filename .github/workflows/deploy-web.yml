@@ -36,6 +36,13 @@ jobs:
           grep -q '<tv' docs/epg-il.xml
           grep -q '<programme ' docs/epg-il.xml
 
+      - name: Fetch movies playlist
+        run: |
+          curl --fail --location --silent --show-error --max-filesize 5242880 \
+            https://www.free-codecs.com/tv/movies.m3u \
+            --output docs/movies.m3u
+          grep -q '^#EXTM3U' docs/movies.m3u
+
       - name: Validate web app files
         run: test -s docs/index.html
 
