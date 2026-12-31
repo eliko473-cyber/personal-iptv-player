@@ -240,7 +240,7 @@
     <div class="nav-label">ערוצים חיים</div>
     <div class="spacer"></div>
     <div class="status" id="status" role="status">טוען רשימת ערוצים…</div>
-    <button class="adult-button" id="adult-lock" type="button" title="נעילת תוכן למבוגרים">🔒 תוכן למבוגרים</button>
+    <button class="adult-button" id="adult-lock" type="button" title="נעילת תוכן למבוגרים" hidden>🔒 תוכן למבוגרים</button>
     <button class="playlist-button" id="open-playlist">⚙ רשימת ערוצים</button>
   </header>
 
@@ -344,144 +344,8 @@
       const VERIFIED_PLAYLIST = "https://nexonic-technologies.github.io/nexonic-iptv/playlists/verified.m3u";
       const FREE_TV_PLAYLIST = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8";
       const MOVIES_PLAYLIST = "./movies.m3u";
-      const DEFAULT_PRESET_ID = "israel";
+      const DEFAULT_PRESET_ID = "movies";
       const PLAYLIST_PRESETS = [
-        {
-          id: "israel",
-          label: "ישראל",
-          sources: [{ url: ISRAEL_PLAYLIST, prefix: "ישראל" }],
-          channels: [
-            {
-              name: "9TV",
-              url: "https://www.youtube.com/@israel9tv/live",
-              group: "ישראל · Live",
-              id: "Channel9.il",
-              logo: "https://i.imgur.com/pttM3KQ.png"
-            },
-            {
-              name: "כאן 11",
-              url: "https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/kan11/live.livx/playlist.m3u8",
-              group: "ישראל · Live",
-              id: "Kan11.il",
-              logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Kan11Logo.svg/500px-Kan11Logo.svg.png"
-            },
-            {
-              name: "ערוץ 13",
-              url: "https://d2xg1g9o5vns8m.cloudfront.net/out/v1/0855d703f7d5436fae6a9c7ce8ca5075/index.m3u8",
-              group: "ישראל · Live",
-              id: "Channel13.il",
-              logo: "https://upload.wikimedia.org/wikipedia/he/thumb/1/17/Reshet13Logo2022.svg/500px-Reshet13Logo2022.svg.png"
-            },
-            {
-              name: "ערוץ 14",
-              url: "https://r.il.cdn-redge.media/livehls/oil/ch14/live/ch14/live.livx/playlist.m3u8",
-              group: "ישראל · Live",
-              id: "Now14.il",
-              logo: "https://i.imgur.com/Iq2Kb69.png"
-            },
-            {
-              name: "The Shopping Channel",
-              url: "https://shoppingil-rewriter.vidnt.com/index.m3u8",
-              group: "ישראל · Shopping",
-              id: "TheShoppingChannel.il",
-              logo: "https://i.imgur.com/PEdXHSE.png"
-            },
-            {
-              name: "מכאן 33",
-              url: "https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/makan/live.livx/playlist.m3u8",
-              group: "ישראל · Live",
-              id: "Makan33.il",
-              logo: "https://upload.wikimedia.org/wikipedia/en/5/56/MeKan_33_logo_2017.png"
-            },
-            {
-              name: "כאן חינוכית",
-              url: "http://stream.mcquack.net/378/index.m3u8",
-              group: "ישראל · Education",
-              id: "KanEducational.il",
-              logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/KanHinuchit.svg/500px-KanHinuchit.svg.png"
-            },
-            {
-              name: "Knesset",
-              url: "http://stream.mcquack.net/48/index.m3u8",
-              group: "ישראל · Government",
-              id: "Knesset.il",
-              logo: "https://i.imgur.com/PEdXHSE.png"
-            },
-            {
-              name: "Cartoon",
-              url: "http://144.76.58.245:2307/cartoon/index.m3u8",
-              group: "Cartoon",
-              id: "",
-              logo: ""
-            },
-            {
-              name: "Blonde",
-              url: "https://cdn.adultiptv.net/blonde.m3u8",
-              group: "ADULTOS (+18)",
-              id: "",
-              logo: ""
-            },
-            {
-              name: "Anal",
-              url: "https://cdn.adultiptv.net/anal.m3u8",
-              group: "ADULTOS (+18)",
-              id: "",
-              logo: ""
-            },
-            {
-              name: "Bigass",
-              url: "https://cdn.adultiptv.net/bigass.m3u8",
-              group: "ADULTOS (+18)",
-              id: "",
-              logo: ""
-            },
-            {
-              name: "Music 24",
-              url: "https://keshethlslive-lh.akamaihd.net/i/24live_1@195271/index_1400_av-b.m3u8",
-              group: "ישראל · Music",
-              id: "",
-              logo: ""
-            },
-            {
-              name: "NEWS 12",
-              url: "https://mako-streaming.akamaized.net/n12/hls/live/2041434/n12s/index_2200.m3u8",
-              group: "ישראל · News",
-              id: "",
-              logo: ""
-            },
-            {
-              name: "YNET NEWS",
-              url: "https://yitlivevid.mmdlive.lldns.net/yitlivevid/1dafd6053fb24d7fa905fb99eb4635be/index.m3u8",
-              group: "ישראל · News",
-              id: "",
-              logo: ""
-            },
-            {
-              name: "WALLA NEWS",
-              url: "https://live.wcdn.co.il/news/prog_index.m3u8",
-              group: "ישראל · News",
-              id: "",
-              logo: ""
-            },
-            {
-              name: "SHOPPING 21",
-              url: "https://shoppingil-rewriter.vidnt.com/index.m3u8",
-              group: "ישראל · Lifestyle",
-              id: "",
-              logo: ""
-            },
-            {
-              name: "Reshet 13",
-              url: "https://d2xg1g9o5vns8m.cloudfront.net/out/v1/0855d703f7d5436fae6a9c7ce8ca5075/index.m3u8",
-              group: "ישראל · News",
-              id: "13.il",
-              logo: ""
-            }
-          ]
-        },
-        { id: "hebrew", label: "עברית", sources: [{ url: HEBREW_PLAYLIST }] },
-        { id: "verified", label: "רשימה מאומתת", sources: [{ url: VERIFIED_PLAYLIST }] },
-        { id: "free-tv", label: "Free-TV", sources: [{ url: FREE_TV_PLAYLIST }] },
         { id: "movies", label: "סרטים", sources: [{ url: MOVIES_PLAYLIST }] }
       ];
       const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
@@ -522,20 +386,10 @@
       let guideRequestId = 0;
       let adultUnlocked = false;
       const adultPin = "123456";
-      const savedPlaylistUrl = localStorage.getItem("playlist-url") || "";
-      const savedPresetId = localStorage.getItem("playlist-preset") || "";
-      const removedPresetSelected = ["israel-turkey", "turkish"].includes(savedPresetId);
-      const knownSavedPreset = PLAYLIST_PRESETS.some((preset) => preset.id === savedPresetId);
-      let lastPlaylistPreset = removedPresetSelected
-        ? DEFAULT_PRESET_ID
-        : knownSavedPreset
-        ? savedPresetId
-        : (!savedPlaylistUrl || savedPlaylistUrl === HEBREW_PLAYLIST ? DEFAULT_PRESET_ID : "");
-      let lastPlaylistUrl = removedPresetSelected ? ISRAEL_PLAYLIST : savedPlaylistUrl || ISRAEL_PLAYLIST;
-      if (removedPresetSelected) {
-        localStorage.setItem("playlist-url", ISRAEL_PLAYLIST);
-        localStorage.setItem("playlist-preset", DEFAULT_PRESET_ID);
-      }
+      let lastPlaylistPreset = DEFAULT_PRESET_ID;
+      let lastPlaylistUrl = MOVIES_PLAYLIST;
+      localStorage.removeItem("playlist-url");
+      localStorage.setItem("playlist-preset", DEFAULT_PRESET_ID);
       const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       })[char]);
