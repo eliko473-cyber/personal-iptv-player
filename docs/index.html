@@ -3,41 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17130f">
+  <meta name="theme-color" content="#07111f">
   <meta name="description" content="נגן IPTV אישי. טענו פלייליסט M3U או M3U8 משלכם.">
   <title>טלוויזיה חיה – ערוצים</title>
   <style>
     :root {
       color-scheme: dark;
       font-family: "Segoe UI", "Arial", sans-serif;
-      background: #17130f;
-      color: #f7f2e8;
-      --panel: #211d18;
-      --raised: #302921;
-      --line: #4a4034;
-      --muted: #b9ae9d;
-      --accent: #c7a86b;
-      --accent-soft: #e1c894;
+      background: #07111f;
+      color: #f4f7fb;
+      --panel: #0d1a2b;
+      --raised: #13243a;
+      --line: #1d3857;
+      --muted: #91a3b8;
+      --accent: #21a7ef;
+      --accent-soft: #72cdf7;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
       background:
-        radial-gradient(circle at 50% -20%, rgba(199,168,107,.12), transparent 38%),
-        linear-gradient(145deg, #17130f 0%, #1d1813 55%, #14110e 100%);
+        radial-gradient(circle at 68% -15%, rgba(33,167,239,.14), transparent 38%),
+        linear-gradient(145deg, #07111f 0%, #0a1727 58%, #07101c 100%);
     }
     button, input { font: inherit; }
     button { cursor: pointer; }
     .topbar {
       min-height: 70px; padding: 10px 28px; display: flex; align-items: center;
-      gap: 13px; background: rgba(28,24,19,.96); border-bottom: 1px solid #61523f;
-      box-shadow: 0 8px 28px rgba(0,0,0,.22);
+      gap: 13px; background: rgba(8,18,31,.97); border-bottom: 1px solid #193552;
+      box-shadow: 0 8px 28px rgba(0,0,0,.32);
     }
     .brand-mark {
       width: 38px; height: 38px; display: grid; place-items: center;
-      border-radius: 50%; background: var(--accent); color: #211d18; font-size: 15px;
-      box-shadow: inset 0 0 0 4px #2c271f, 0 0 18px rgba(199,168,107,.16);
+      border-radius: 8px; background: linear-gradient(135deg, #ffb31a, #f06b21); color: white; font-size: 15px;
+      box-shadow: 0 0 18px rgba(33,167,239,.22);
     }
     .brand { font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 700; letter-spacing: .2px; }
     .tagline { margin-top: 3px; color: var(--muted); font-size: 9px; letter-spacing: 2px; }
@@ -45,25 +45,25 @@
     .spacer { flex: 1; }
     .status { max-width: 260px; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .playlist-button, .outline-button {
-      min-height: 37px; padding: 0 14px; border: 1px solid #746448; border-radius: 4px;
+      min-height: 37px; padding: 0 14px; border: 1px solid #2d5680; border-radius: 4px;
       background: transparent; color: white; font-size: 11px;
     }
-    .playlist-button:hover, .outline-button:hover { background: #3a3023; border-color: var(--accent); }
+    .playlist-button:hover, .outline-button:hover { background: #183450; border-color: var(--accent); }
     .adult-button {
-      min-height: 37px; padding: 0 12px; border: 1px solid #746448; border-radius: 4px;
+      min-height: 37px; padding: 0 12px; border: 1px solid #2d5680; border-radius: 4px;
       background: transparent; color: #f7f2e8; font-size: 11px;
     }
-    .adult-button:hover { background: #3a3023; border-color: var(--accent); }
+    .adult-button:hover { background: #183450; border-color: var(--accent); }
     .adult-button.unlocked { border-color: var(--accent); color: var(--accent-soft); }
     .layout {
-      min-height: calc(100vh - 70px); padding: 20px 28px;
-      display: grid; grid-template-columns: minmax(190px, .78fr) minmax(260px, 1.05fr) minmax(400px, 1.95fr);
-      gap: 14px; direction: ltr;
+      min-height: calc(100vh - 70px); padding: 14px 16px;
+      display: grid; grid-template-columns: 180px 290px minmax(420px, 1fr);
+      gap: 10px; direction: ltr;
     }
     .panel {
       min-width: 0; min-height: 0; border: 1px solid var(--line);
-      border-radius: 8px; background: var(--panel);
-      box-shadow: 0 12px 32px rgba(0,0,0,.16);
+      border-radius: 6px; background: rgba(13,26,43,.96);
+      box-shadow: 0 12px 32px rgba(0,0,0,.24);
     }
     .library, .channels { padding: 15px; }
     .library, .channels, .player-panel { direction: rtl; }
@@ -71,14 +71,14 @@
       display: flex; justify-content: space-between; align-items: center;
       color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: 1px;
     }
-    .groups, .channel-list { display: grid; gap: 6px; margin-top: 14px; }
+    .groups, .channel-list { display: grid; gap: 4px; margin-top: 10px; }
     .group {
       min-height: 40px; padding: 0 10px; border: 1px solid transparent;
-      border-radius: 4px; display: flex; align-items: center; gap: 9px;
+      border-radius: 3px; display: flex; align-items: center; gap: 9px;
       color: #d4dfec; font-size: 11px; text-align: right; background: transparent;
     }
-    .group:hover, .group.active { background: #3a3023; }
-    .group.active { border-color: #806c4b; color: #fff8e9; }
+    .group:hover, .group.active { background: #183450; }
+    .group.active { border-color: #2d73a7; color: #fff; }
     .dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #75684f; }
     .group.active .dot { background: var(--accent); }
     .count { margin-right: auto; color: var(--muted); font-size: 9px; }
@@ -89,8 +89,8 @@
       color: #d4dfec; font-size: 11px; cursor: pointer; list-style: none;
     }
     .country-folder > summary::-webkit-details-marker { display: none; }
-    .country-folder > summary:hover, .country-folder > summary.active { background: #3a3023; }
-    .country-folder > summary.active { border-color: #806c4b; color: #fff8e9; }
+    .country-folder > summary:hover, .country-folder > summary.active { background: #183450; }
+    .country-folder > summary.active { border-color: #2d73a7; color: #fff; }
     .folder-chevron { color: var(--muted); transition: transform .15s ease; }
     .country-folder[open] .folder-chevron { transform: rotate(90deg); }
     .folder-children { margin-right: 10px; padding-right: 8px; border-right: 1px solid var(--line); }
@@ -101,81 +101,88 @@
     .search {
       width: 100%; height: 38px; margin: 13px 0 10px; padding: 0 10px;
       border: 1px solid var(--line); border-radius: 4px; outline: none;
-      background: #17130f; color: white; font-size: 11px;
+      background: #07111f; color: white; font-size: 11px;
     }
     .search:focus, .url-input:focus { border-color: var(--accent); }
     .channel-list { max-height: calc(100vh - 210px); margin-top: 0; overflow-x: hidden; overflow-y: auto; }
     .channel {
       width: 100%; min-height: 53px; padding: 7px 9px; border: 1px solid transparent;
-      border-radius: 5px; display: flex; align-items: center; gap: 9px;
-      background: #2a251f; color: white; text-align: right;
+      border-radius: 4px; display: flex; align-items: center; gap: 8px;
+      background: #102238; color: white; text-align: right;
     }
-    .channel:hover, .channel.selected { background: #3a3023; }
+    .channel:hover, .channel.selected { background: #183450; }
     .channel.selected { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
     .avatar {
       width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center;
-      border-radius: 4px; background: #514739; color: #ecd49f; font-size: 13px; font-weight: 700;
+      border-radius: 4px; overflow: hidden; background: #1b3047; color: #cfeaff; font-size: 13px; font-weight: 700;
     }
+    .avatar img { width: 100%; height: 100%; display: block; object-fit: contain; background: #07111f; }
     .channel-text { min-width: 0; flex: 1; }
     .channel-name, .channel-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .channel-name { font-size: 11px; font-weight: 650; }
     .channel-meta { margin-top: 4px; color: var(--muted); font-size: 9px; }
     .channel-play { color: var(--accent); font-size: 10px; }
     .empty { padding: 28px 10px; color: var(--muted); font-size: 12px; text-align: center; }
-    .player-panel { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-    .player-head { min-height: 44px; display: flex; align-items: center; gap: 12px; }
+    .player-panel {
+      min-width: 0; display: grid;
+      grid-template-columns: minmax(0, 1fr) 230px;
+      grid-template-rows: 44px minmax(260px, 1fr) 48px;
+      gap: 8px;
+    }
+    .player-head { min-height: 44px; grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
     .eyebrow { color: var(--muted); font-size: 9px; letter-spacing: 1.5px; }
     .now-title { margin-top: 4px; font-size: 19px; font-weight: 720; }
     .screen {
-      position: relative; width: 100%; min-height: 200px; flex: 1;
+      position: relative; width: 100%; min-height: 260px; grid-column: 1; grid-row: 2;
       aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line);
-      border-radius: 8px; background: #000;
+      border-radius: 6px; background: #000;
       box-shadow: 0 14px 34px rgba(0,0,0,.32);
     }
     video { width: 100%; height: 100%; display: block; object-fit: contain; }
     .screen-placeholder {
       position: absolute; inset: 0; display: grid; place-content: center;
       justify-items: center; padding: 18px; background:
-        radial-gradient(ellipse at 50% 45%, rgba(199,168,107,.16), transparent 49%),
-        linear-gradient(140deg, #30291f, #17130f 74%);
+        radial-gradient(ellipse at 50% 45%, rgba(33,167,239,.14), transparent 49%),
+        linear-gradient(140deg, #10243a, #07111f 74%);
       text-align: center; pointer-events: none;
     }
     .screen-placeholder[hidden] { display: none; }
     .play-circle {
       width: 56px; height: 56px; display: grid; place-items: center;
-      border: 1px solid var(--accent-soft); border-radius: 50%; background: rgba(199,168,107,.12);
+      border: 1px solid var(--accent-soft); border-radius: 50%; background: rgba(33,167,239,.12);
       color: var(--accent-soft); font-size: 20px; padding-right: 2px;
     }
     .placeholder-title { margin-top: 11px; font-size: 13px; font-weight: 650; }
     .placeholder-subtitle { margin-top: 5px; color: var(--muted); font-size: 10px; }
     .live-badge {
       margin-right: auto; padding: 6px 10px; border-radius: 20px;
-      background: #341b2b; color: white; font-size: 9px; font-weight: 700;
+      background: #d72d52; color: white; font-size: 9px; font-weight: 700;
     }
     .live-badge[hidden] { display: none; }
     .controls {
-      min-height: 48px; padding: 4px 10px; display: flex; align-items: center;
+      min-height: 48px; padding: 4px 10px; grid-column: 1; grid-row: 3; display: flex; align-items: center;
       gap: 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
     }
     .control {
       min-width: 34px; min-height: 34px; padding: 0 9px; border: 0;
       border-radius: 8px; background: transparent; color: white; font-size: 12px;
     }
-    .control:hover { background: #3a3023; }
-    .control.primary { padding: 0 14px; background: var(--accent); color: #211d18; font-weight: 700; border-radius: 3px; }
+    .control:hover { background: #183450; }
+    .control.primary { padding: 0 14px; background: var(--accent); color: #06111d; font-weight: 700; border-radius: 3px; }
     .control.primary:disabled { opacity: .45; cursor: default; }
     .guide {
-      min-height: 88px; padding: 12px; display: grid; grid-template-columns: 1fr 1.25fr;
-      align-items: center; gap: 15px; border: 1px solid var(--line);
+      min-height: 0; padding: 12px; grid-column: 2; grid-row: 2 / 4; display: grid; grid-template-columns: 1fr;
+      align-content: start; gap: 12px; border: 1px solid var(--line);
       border-radius: 6px; background: var(--panel);
     }
-    .guide-column + .guide-column { padding-right: 15px; border-right: 1px solid var(--line); }
+    .guide-column { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .guide-column + .guide-column { padding: 0; border: 0; }
     .guide-label { color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: 1px; }
     .guide-title { margin-top: 6px; font-size: 11px; font-weight: 650; }
     .guide-note { margin-top: 4px; color: var(--muted); font-size: 9px; }
     dialog {
-      width: min(520px, calc(100vw - 32px)); padding: 0;       border: 1px solid #746448;
-      border-radius: 8px; background: #211d18; color: white;
+      width: min(520px, calc(100vw - 32px)); padding: 0; border: 1px solid #2d5680;
+      border-radius: 8px; background: #0d1a2b; color: white;
     }
     dialog::backdrop { background: rgba(0,0,0,.68); }
     .dialog-content { padding: 20px; }
@@ -184,22 +191,27 @@
     .url-input {
       width: 100%; min-height: 42px; margin: 8px 0; padding: 0 11px;
       border: 1px solid var(--line); border-radius: 4px; outline: none;
-      background: #17130f; color: white; direction: ltr; text-align: left; font-size: 12px;
+      background: #07111f; color: white; direction: ltr; text-align: left; font-size: 12px;
     }
     select.url-input { direction: rtl; text-align: right; }
     .dialog-actions { margin-top: 13px; display: flex; justify-content: flex-start; gap: 8px; }
     .primary-button {
       min-height: 38px; padding: 0 14px; border: 0; border-radius: 9px;
-      background: var(--accent); color: #211d18; font-size: 11px; font-weight: 700;
+      background: var(--accent); color: #06111d; font-size: 11px; font-weight: 700;
     }
-    .file-label { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border: 1px solid #746448; border-radius: 4px; color: white; font-size: 11px; cursor: pointer; }
+    .file-label { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border: 1px solid #2d5680; border-radius: 4px; color: white; font-size: 11px; cursor: pointer; }
     .file-label input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
     .message { min-height: 16px; color: #ff9a9f; font-size: 11px; }
     @media (max-width: 960px) {
-      .layout { grid-template-columns: minmax(150px, .7fr) minmax(215px, 1fr) minmax(310px, 1.6fr); padding: 14px; gap: 9px; }
+      .layout { grid-template-columns: 150px 220px minmax(310px, 1fr); padding: 10px; gap: 7px; }
       .library, .channels { padding: 10px; }
       .topbar { padding: 9px 14px; }
       .nav-label { margin-right: 5px; padding-right: 12px; }
+      .player-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: 44px minmax(210px, 1fr) 48px auto; }
+      .player-head { grid-column: 1; }
+      .guide { grid-column: 1; grid-row: 4; grid-template-columns: 1fr 1fr; }
+      .guide-column { padding: 0 0 0 10px; border-bottom: 0; border-left: 1px solid var(--line); }
+      .guide-column + .guide-column { padding: 0 10px 0 0; border: 0; }
     }
     @media (max-width: 700px) {
       .topbar { min-height: 62px; padding: 8px 12px; gap: 9px; }
@@ -209,7 +221,7 @@
       .channels { order: 3; }
       .player-panel { order: 1; }
       .groups { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
-      .group { background: #2a251f; }
+      .group { background: #102238; }
       .channel-list { max-height: 38vh; }
       .screen { min-height: 190px; }
       .guide { grid-template-columns: 1fr; }
@@ -745,7 +757,10 @@
             button.className = `channel${selectedChannel === channel ? " selected" : ""}`;
             button.setAttribute("aria-pressed", String(selectedChannel === channel));
             const initial = Array.from(channel.name)[0] || "▶";
-            button.innerHTML = `<span class="avatar">${escapeHtml(initial)}</span><span class="channel-text"><span class="channel-name">${escapeHtml(channel.name)}</span><span class="channel-meta">${escapeHtml(channel.group)}</span></span>${selectedChannel === channel ? '<span class="channel-play">▶</span>' : ""}`;
+            const avatar = channel.logo
+              ? `<img src="${escapeHtml(channel.logo)}" alt="" loading="lazy">`
+              : escapeHtml(initial);
+            button.innerHTML = `<span class="avatar">${avatar}</span><span class="channel-text"><span class="channel-name">${escapeHtml(channel.name)}</span><span class="channel-meta">${escapeHtml(channel.group)}</span></span>${selectedChannel === channel ? '<span class="channel-play">▶</span>' : ""}`;
             button.addEventListener("click", () => playChannel(channel));
             elements.channels.append(button);
           }
